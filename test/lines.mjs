@@ -6,10 +6,10 @@
 //   둘 다 이 도구의 규칙을 모르는 Claude가 지어 썼다. 진짜 사람 글이 아니다. 받은 뒤 고치지 않았고, 이 줄을 보고 규칙을 고치지도 않는다.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { GROUP, feelOf, dropOf, namesOf, famousList, scenesFor } from '../scripts/words.mjs';
-import { judge, alikeOf, counted, tokens, famousOf, isGone, verdict } from '../lib/match.js';
+import { judge, withWiki, alikeOf, counted, tokens, famousOf, isGone, verdict } from '../lib/match.js';
 
 const text = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'), read = (f) => JSON.parse(text(f));
-const D = read('data/words.json'), feel = feelOf(read('data/feel.json')), drop = dropOf(read('data/not_words.json')), facts = read('data/facts.json'), famous = famousList(text('data/famous.txt')), picked = read('data/titles.json');
+const D = read('data/words.json'), feel = feelOf(read('data/feel.json')), drop = dropOf(read('data/not_words.json')), facts = read('data/facts.json'), famous = famousList(text('data/famous.txt')), picked = read('data/titles.json'), wiki = process.argv.includes('--nowiki') ? {} : read('data/wiki.json').words;
 const alike = alikeOf(text('data/alike.txt'));
 const find = new Map(D.titles.flatMap((t) => [t.name, ...(t.also || [])].map((n) => [n, t])));
 
@@ -18,7 +18,7 @@ for (const row of text('test/lines.txt').split(/\r?\n/)) {
   const m = row.match(/^([AB])\|([^|]+)\|(.+)$/), t = m && find.get(m[2]); if (!t) continue; // 이번 주에 쪽이 없는 이름은 뺀다
   const g = GROUP[t.kind], all = judge(m[3], {
     said: new Set(Object.keys(t.said)), usual: new Set([...Object.keys(D.usual[g]), ...feel.모두, ...feel[g]]),
-    names: namesOf(facts[t.id]), famous: famousOf(scenesFor(t.name, famous, facts[t.id], picked), drop), title: new Set([t.name, ...(t.also || [])].flatMap((n) => tokens(n).map((x) => x.key))), plain: drop[g], alike: alike[g],
+    names: namesOf(facts[t.id]), famous: withWiki(famousOf(scenesFor(t.name, famous, facts[t.id], picked), drop), wiki[t.id]), title: new Set([t.name, ...(t.also || [])].flatMap((n) => tokens(n).map((x) => x.key))), plain: drop[g], alike: alike[g],
   }), c = counted(all), bits = (w) => w[3].reduce((a, n, i) => a | !!n << i, 0), { doubt, sure } = verdict(all, { ai: D.ai, group: g, name: t.name, said: Object.fromEntries(Object.entries(t.said).map(([k, w]) => [k, [w[0], w[1], bits(w)]])), usual: D.usual[g], lines: t.lines, common: Object.keys(t.common || {}), beside: Object.keys(t.beside || {}), seen: Object.values(t.hits || {}).reduce((a, n) => a + n, 0) }, { verb: '본' });
   const left = c.filter((w) => w.kind === 'mine'), s = sum[m[1]];
   names.add(t.id); s.lines++; s.words += c.length; s.gone += c.length - left.length; s.ai += c.filter((w) => w.kind === 'said' || (w.kind === 'usual' && Object.hasOwn(D.usual[g], w.key))).length; if (!left.length) s.bare++; if (doubt) s.doubt++; if (sure) s.sure++;

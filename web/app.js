@@ -8,7 +8,7 @@
 //   글은 "별명\n쓴 글" 꼴로 담는다(별명은 없을 수 있다). 화면 코드에서는 이 덩어리를 row라고 부른다
 //   &v=주&g=표      그 링크를 보낼 때 어느 주 답으로 무엇이 지워졌었나
 //   /any/#t=이름&k=종류&…   목록에 없는 이름
-import { judge, counted, isGone, isStay, stays, tokens, root, glue, byAI, minds, verdict, reasonOf, goneIn, knit, iga, neun, hits, around, headOf, weekOf, weeksOf, HANGUL } from './match.js';
+import { judge, withWiki, flat, talkOf, callsOf, namesIn, counted, isGone, isStay, stays, tokens, root, glue, byAI, minds, verdict, reasonOf, goneIn, knit, iga, neun, hits, around, headOf, weekOf, weeksOf, HANGUL } from './match.js';
 import { SLOW, LOST, STALE, LIST_WAIT, LIST_LOST, EMPTY, NO_NAME, CUT, CUT_NAME, LOCKED, NO_PICTURE } from './notice.js';
 
 const $ = (s, root = document) => root.querySelector(s);
@@ -60,7 +60,7 @@ async function wordsFor(name, own) {
   shared ??= get(BASE + 'usual.json').then((all) => { for (const g in all.plain) all.plain[g] = new Set(all.plain[g].split(' ').map(root)); return all; });
   let all; try { [all, own] = await Promise.all([shared, own]); } catch (e) { shared = null; throw e; }
   const usual = all.usual[own.group], feel = [...all.feel.모두, ...all.feel[own.group]], names = own.names || {};
-  return { ...own, name, ai: all.ai, names, usual, size: all.size[own.group], feel, plain: new Set([...all.plain.모두, ...all.plain[own.group]]), week: all.week, // week: 지울 말을 마지막으로 새로 고친 주. 문장마다 잰 주는 따로 있다
+  return { ...own, name, ai: all.ai, names, famous: own.famous && withWiki(own.famous, own.wiki), usual, size: all.size[own.group], feel, plain: new Set([...all.plain.모두, ...all.plain[own.group]]), week: all.week, // week: 지울 말을 마지막으로 새로 고친 주. 문장마다 잰 주는 따로 있다
     alike: all.alike[own.group] ?? [], either: new Set([...Object.keys(usual), ...feel]), title: new Set([name, ...own.also].flatMap((n) => tokens(n).map((x) => x.key))) };
 }
 const none = (group) => ({ also: [], said: {}, lines: [], group }); // 목록에 없는 이름
@@ -105,7 +105,7 @@ const hide = (r) => `“${pieces(r.text, r.list).map(([s, w]) => (w && isGone(w)
 const line = (text) => el('p', { className: 'say' + (text.length > 52 ? ' long' : text.length > 26 ? ' mid' : ''), textContent: glue(text) });
 const dim = (s, late = 0) => { const x = el('span', { className: 'soft', textContent: s }); x.style.animationDelay = late + 'ms'; return x; }; // 지워진 말에 붙은 쉼표와 마침표
 const struck = (t, text, words) => pieces(glue(text), words).map(([s, w, own]) => (w && isGone(w) ? el('span', { className: faint(t, w), textContent: s }) : own && isGone(own) ? dim(s) : s)); // 누를 수 없는 작은 줄
-const tap = (node, act) => { node.onclick = act; node.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(); } }; };
+const tap = (node, act) => { node.onclick = act; node.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(e); } }; };
 
 let turn = 0;
 async function patient(tellSlow) { const late = setTimeout(tellSlow, 3000); try { return await load(); } finally { clearTimeout(late); } } // 3초가 넘으면 기다려 달라고 말한다
@@ -134,7 +134,7 @@ function choir(t, side, row, list) {
   })), el('p', { className: 'from' }, full, ' ', el('small', { textContent: 'AI 이름을 누르면 GenRank.com 원문이 열려요.' }))];
 }
 // 옆에는 그 이름을 두고 AI가 실제로 쓴 문장을 늘 마주 놓는다. AI 넷 넘게 똑같이 한 말이 있으면 그 문장들을 줄 세우고, 없으면 가장 많이 겹친 AI의 문장에서 그 말을 짚고, 겹친 말도 없으면 가장 AI다운 문장을 놓는다
-const keyOf = (t, list) => { const gone = list.filter(isGone); return [gone.some((w) => byAI(w, t)) && `줄 그은 말은 안 ${VERB} AI가 한 말`, gone.some((w) => !byAI(w, t)) && '흐린 말은 유명하거나 흔한 말'].filter(Boolean).join(', '); };
+const keyOf = (t, list) => { const gone = list.filter(isGone); return [gone.some((w) => byAI(w, t)) && `줄 그은 말은 안 ${VERB} AI가 한 말`, gone.some((w) => !byAI(w, t)) && '흐린 말은 찾아보면 나오거나 흔한\u00A0말'].filter(Boolean).join(', '); };
 function beside(t, row, list) {
   const box = $('#foil'), v = tellOf(t, list), near = v.near ?? v.face, rows = goneIn(list, lineOf(row), t.common); if (v.never || (!rows.length && !near && !v.side)) return; // 안 봤다고 털어놓은 줄에는 맞대어 볼 것이 없다
   const whys = el('ul', { className: 'whys' }, ...rows.map(([w, s]) => { const b = el('button', { type: 'button', className: w.plain ? '' : faint(t, w), textContent: s }); b.onclick = () => why(w); return el('li', {}, b, el('span', { textContent: reasonOf(w, t, VERB) })); })), key = keyOf(t, list), first = [...(key ? [el('p', { className: 'key', textContent: key })] : []), whys], late = v.side && !v.side.shared && rows.length; // late: 이 줄에 없는 말로 맞세운다
@@ -170,6 +170,7 @@ function why(w, lines = null) { // 누가 한 말인지. lines: 줄 세워 보�
   else if (said) parts = [el('h2', { textContent: `“${w.like ? said[1] : w.full ?? w.word}”, 안 ${VERB} AI ${['', '하나가', '둘이', '셋이', '넷이', '다섯이', '여섯이'][heads]} 한 말` }), ...(w.like ? [el('p', { textContent: '친구가 쓴 말과 글자는 달라도 뜻이 같은 말로 봤어요. 이런 짝은 손으로 골라 뒀어요.' })] : []), el('ul', { className: 'six' }, ...(lines ?? said[0].map((i) => T.lines[i])).map((l) => quote(l, said[1]))), ...(!lines && heads > said[0].length ? [el('p', { className: 'note', textContent: `근거는 ${said[0].length}곳 것만 실었어요.` })] : [])];
   else if (name) parts = [el('h2', { textContent: `“${w.word}”, 안 ${VERB} 사람도 찾아보면 아는 이름` }), el('p', { textContent: `${name[0]}. ${NAME}${name[1] === '명소' ? '에 있는 곳 이름이에요.' : `${name[1] === '등장인물' ? '에 나오는' : `의 ${name[1]}`} 이름이에요.`} ${name[2] ? '이 도구를 만들 때 Claude에게 물어 채운 이름이에요. GenRank.com 답은 아니에요.' : 'GenRank.com 답이 아니라 위키데이터에 적힌 것이에요.'}` }),
     ...(name[2] ? [] : [el('p', {}, el('a', { href: 'https://www.wikidata.org/wiki/' + T.item, target: '_blank', rel: 'noopener', textContent: '위키데이터에서 보기' }))])];
+  else if (w.wiki) parts = [el('h2', { textContent: `“${w.word}”, 위키백과에도 있는 말` }), el('p', { textContent: `한국어 위키백과의 「${T.page}」 글에 나오는 말이에요. 안 ${VERB} 사람도 찾아 읽으면 할 수 있는 말이라 흐려졌어요.` }), el('p', {}, el('a', { href: `https://ko.wikipedia.org/wiki/${encodeURIComponent(T.page.replace(/ /g, '_'))}#:~:text=${encodeURIComponent(w.key)}`, target: '_blank', rel: 'noopener', textContent: '위키백과에서 보기' }))];
   else if (famous) parts = [el('h2', { textContent: `“${w.word}”, 유명해서 안 ${VERB} 사람도 아는 말` }), el('p', { textContent: `${famous.replace(/[“”]/g, '')}. 이 도구를 만들 때 Claude에게 “안 ${VERB} 사람도 알 만큼 유명한 ${VERB === '가 본' ? '것' : '장면과 줄거리'}”${VERB === '가 본' ? '을' : '를'} 따로 물어 받은 말이에요. GenRank.com 답은 아니에요.` })];
   else if (usual) {
     const [n, face, ai, text, q, week, name] = usual;
@@ -334,7 +335,7 @@ function write(first = '') { // 한 줄 쓰기. first: 고쳐 쓸 줄
 function paste() { // 친구가 단톡방에 이미 쓴 말을 붙여 넣는다. 답을 기다리지 않아도 바로 인정하거나 되물을 수 있다
   turn++; $('#foil').hidden = true; flip(false); h1.textContent = TITLE;
   const { box, by, draw, send } = form('', '친구가 쓴 말을 그대로', '친구가 한 말', '', (row) => { history.replaceState(null, '', '#' + (free ? `t=${wrap(NAME)}&k=${free.k}&` : '') + 'a=' + wrap(row)); theirs(row); });
-  by.placeholder = '친구 별명 (안 적어도 돼요)'; box.onpaste = (e) => { const m = (e.clipboardData?.getData('text') ?? '').match(/^\s*\[([^\]\n]{1,20})\] \[(?:오전|오후) \d{1,2}:\d\d\] ([^\n]+)/); if (m && !box.value.trim()) { e.preventDefault(); by.value = m[1].slice(0, 10); box.value = m[2].trim(); draw(); } }; // 카카오톡 PC에서 복사하면 앞에 이름과 시각이 붙는다
+  by.placeholder = '친구 별명 (안 적어도 돼요)'; box.onpaste = (e) => { const talk = talkOf(e.clipboardData?.getData('text') ?? ''); if (talk && !box.value.trim()) { e.preventDefault(); by.value = talk.who; box.value = talk.said; draw(); } };
   say('친구가 뭐라고 했나요?', `단톡방에 쓴 말을 붙여 넣으면 안 ${VERB} AI도 하는 말이 지워져요.`);
   buttons(['지워 보기', send], ['링크로 물어보기', ask, true]); draw(); box.focus({ preventScroll: true });
 }
@@ -393,15 +394,15 @@ async function answer(s, ok) { // 인정 / 글쎄를 받았다
 // ── 이름 고르기 ──
 let names = null, only = ''; // only: 고른 종류
 const SORTS = [['', '전부'], ['영화', '영화'], ['드라마 방송', '드라마 · 방송'], ['책', '책'], ['만화 웹툰 애니', '만화 · 애니'], ['게임', '게임'], ['곳 축제', '여행지'], ['공연', '공연']];
-const flat = (s) => s.toLowerCase().replace(/[^가-힣a-z0-9]/g, '');
 const pairs = (s) => new Set([...s].map((_, i) => s.slice(i, i + 2)).filter((x) => x.length > 1));
-async function pick(mode = '') { // mode: 이름을 고른 다음 할 일. me = 내가 먼저 쓴다, paste = 친구가 한 말을 붙여 넣는다, 비우면 묻는다
-  const then = { me: '', paste: 'paste' }[mode] ?? 'send', to = (id, name, k) => (id ? `${BASE}t/${encodeURIComponent(id)}/${then && '#' + then}` : `${BASE}any/#t=${wrap(name)}&k=${k}${then && '&' + then}`);
-  const d = $('#pick'), ul = $('.list', d), q = $('.find', d), sorts = $('.sorts', d); if (!d.open) d.showModal();
+const listOf = async () => (names ??= await get(BASE + 'titles.json')); 
+async function pick(said = '', guess = []) { // said: 첫 화면에 적은 친구 말. 비우면 고른 이름으로 묻는다. guess: 친구 말에 스치듯 든 이름, 맨 앞에 보인다
+  const then = said ? 'a=' + wrap(said) : 'send', to = (id, name, k) => (id ? `${BASE}t/${encodeURIComponent(id)}/#${then}` : `${BASE}any/#t=${wrap(name)}&k=${k}&${then}`);
+  const d = $('#pick'), ul = $('.list', d), q = $('.find', d), sorts = $('.sorts', d); $('h2', d).textContent = said ? '무엇을 두고 한 말이에요?' : '무엇을 물어볼까요?'; if (!d.open) d.showModal();
   const note = (text) => el('li', { className: 'note', textContent: text });
   if (!names) {
     ul.replaceChildren(note(LIST_WAIT));
-    try { names = await get(BASE + 'titles.json'); } catch { ul.replaceChildren(note(LIST_LOST)); return; }
+    try { await listOf(); } catch { ul.replaceChildren(note(LIST_LOST)); return; }
   }
   const row = ([id, name, kind]) => el('li', {}, el('a', { href: to(id, name, { 책: 'r', 만화: 'r', 게임: 'p', 곳: 'g' }[kind] ?? 's') }, name, el('small', { textContent: kind === '곳' ? '여행지' : kind })));
   const missing = (name, more) => [note(more ? `찾는 이름이 여기 없으면 “${name}” 그대로 물어볼 수 있어요. 친구가 어쨌대요?` : NO_NAME(name, (name.at(-1).charCodeAt(0) - 0xac00) % 28 > 0 ? '은' : '는')),
@@ -409,7 +410,7 @@ async function pick(mode = '') { // mode: 이름을 고른 다음 할 일. me = 
   const draw = () => {
     const s = flat(q.value), hit = !s ? names.filter((t) => !only || only.split(' ').includes(t[2])) : names.filter((t) => flat(t[1]).includes(s) || t[3]?.split('|').some((a) => a.includes(s)));
     sorts.hidden = !!s; sorts.replaceChildren(...SORTS.map(([k, label]) => { const b = el('button', { type: 'button', textContent: label, onclick: () => { only = k; draw(); ul.scrollTop = 0; } }); b.setAttribute('aria-pressed', k === only); return b; }));
-    if (!s) { ul.replaceChildren(...hit.map(row)); return; }
+    if (!s) { ul.replaceChildren(...(only ? hit : [...guess, ...hit.filter((t) => !guess.includes(t))]).map(row)); return; }
     const exact = (t) => flat(t[1]) === s || t[3]?.split('|').includes(s); hit.sort((a, b) => exact(b) - exact(a));
     if (hit.length) { ul.replaceChildren(...hit.slice(0, 80).map(row), ...(hit.some(exact) ? [] : missing(q.value.trim(), true))); return; }
     const mine = pairs(s), near = names.map((t) => [[...pairs(flat(t[1]))].filter((x) => mine.has(x)).length, t]).filter((x) => x[0] >= Math.max(1, mine.size / 2)).sort((a, b) => b[0] - a[0]).slice(0, 3);
@@ -417,8 +418,23 @@ async function pick(mode = '') { // mode: 이름을 고른 다음 할 일. me = 
   };
   q.oninput = draw; draw(); q.focus();
 }
-document.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => pick(b.dataset.pick); });
-document.querySelectorAll('[data-word]').forEach((b) => tap(b, () => patient(() => sorry(SLOW)).then(() => why({ key: b.dataset.word, word: b.dataset.face || b.textContent }), () => sorry())));
+// ── 첫 화면에서 바로 쓰기 ──
+if ($('#try')) {
+  const box = $('#try .box'), note = $('#try .from'), go = (id, hash) => { location.href = `t/${encodeURIComponent(id)}/#${hash}`; };
+  box.onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('#try').requestSubmit(); } };
+  box.oninput = () => { note.hidden = true; box.style.height = 'auto'; box.style.height = box.scrollHeight + 4 + 'px'; };
+  $('#try').onsubmit = async (e) => {
+    e.preventDefault(); const talk = talkOf(box.value), s = (talk?.said ?? box.value).replace(/\s+/g, ' ').trim(), row = rowOf(talk?.who ?? '', s), tell = (text) => { note.textContent = text; note.hidden = false; };
+    if (s && !unwrap(wrap(row))) { tell('글자가 없어요. 친구가 쓴 말을 넣어 주세요.'); return; }
+    if (!s) { go(body.id, 'a=' + wrap($('#try').dataset.line)); return; } // 빈칸으로 누르면 예문을 지워 보인다
+    if ([...s].length > MOST) { tell(`${MOST}자까지 맞춰 볼 수 있어요. 지금 ${[...s].length}자니까 보고 싶은 부분만 남겨 주세요.`); return; }
+    const late = setTimeout(() => tell(SLOW.join(' ')), 3000); try { await listOf(); } catch { tell(LIST_LOST); return; } finally { clearTimeout(late); } note.hidden = true;
+    const { sure, maybe } = namesIn(s, names), t = sure ?? talk?.all.slice().reverse().map((x) => namesIn(x, names).sure).find(Boolean); if (!t) { pick(row, maybe); return; } // 친구 말에 이름이 없으면 앞에서 오간 말에서 찾는다
+    const rest = tokens(s).filter((x) => !x.link && !callsOf(t).some((n) => n.includes(flat(x.key)))); go(t[0], rest.length ? 'a=' + wrap(row) : 'send'); // “기생충 봤어”뿐이면 지울 말이 없으니 링크로 묻는다
+  };
+}
+document.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => pick(); });
+document.querySelectorAll('[data-word]').forEach((b) => tap(b, (e) => { if (e?.ctrlKey || e?.metaKey) return; e?.preventDefault(); patient(() => sorry(SLOW)).then(() => why({ key: b.dataset.word, word: b.textContent }), () => sorry()); }));
 document.querySelectorAll('dialog').forEach((d) => { d.onclick = (e) => { if (e.target === d || e.target.matches('.x')) d.close(); }; });
 
 // ── 시작 ──
@@ -428,7 +444,6 @@ function start() {
   if (HOME) { shelf(); return; }
   for (const k of ['a', 'y', 'n']) { const s = part.has(k) && unwrap(part.get(k)); if (s) { if (k === 'a') theirs(s); else answer(s, k === 'y'); return; } if (part.has(k)) { write(); say(...CUT); return; } }
   if (part.has('send')) { send(); return; }
-  if (part.has('paste')) { paste(); return; }
   asked = part.has('ask'); write();
 }
 addEventListener('hashchange', () => { scrollTo(0, 0); location.reload(); });

@@ -1,7 +1,7 @@
 // 휴대폰 화면을 잰다. → docs/phone.md, docs/screens.png
 // 준비: node scripts/serve.mjs 를 띄우고, playwright-core · Chrome · ffmpeg가 있어야 한다.
 // PLAYWRIGHT_FROM=<playwright-core가 깔린 package.json> node test/phone.mjs [--save]
-// 너비 여섯 × 화면 아홉에서 옆 넘침 · 글자 크기 · 글자와 바탕의 대비 · 단추 크기를 재고, 막히거나 빈 화면 아홉(느림 · 끊김 · 지난 자료 · 없는 이름 · 안 지워진 줄 · 잘린 링크)이 정말 나오는지 본다.
+// 너비 여섯 × 화면 열하나에서 옆 넘침 · 글자 크기 · 글자와 바탕의 대비 · 단추 크기를 재고, 막히거나 빈 화면 아홉(느림 · 끊김 · 지난 자료 · 없는 이름 · 안 지워진 줄 · 잘린 링크)이 정말 나오는지 본다.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
@@ -14,11 +14,12 @@ const ROOT = fileURLToPath(new URL('..', import.meta.url)), RAW = mkdtempSync(pa
 const PK = (s) => Buffer.from(s + String.fromCharCode(3), 'utf16le').toString('base64url'), T = (n) => U + 't/' + encodeURIComponent(n) + '/';
 const MANY = '스릴러에 블랙코미디까지 완벽했음 빈부격차 메시지도 좋고', MINE = '피자 상자 접다가 혼나는 거 보고 우리 사장님 생각남', DATA = '**/usual.json';
 const doubt = async (p) => { await p.locator('#acts button', { hasText: '글쎄' }).first().click(); await p.waitForTimeout(300); };
+const type = (text) => async (p) => { await p.locator('#try .box').fill(text); await p.locator('#try .btn').first().click(); await p.waitForTimeout(3200); }; // 첫 화면 칸에 바로 써서 지운다
 const SCREENS = { // 이름: [주소, 손짓]
-  '첫 화면': [U], '링크 보내기': [T('기생충') + '#send'], '한 줄 쓰기': [T('기생충') + '#ask'],
+  '첫 화면': [U], '첫 화면에서 지운 결과': [U, type('기생충 봤는데 ' + MANY)], '링크 보내기': [T('기생충') + '#send'], '한 줄 쓰기': [T('기생충') + '#ask'],
   '많이 지워진 결과': [T('기생충') + '#a=' + PK('민지\n' + MANY)], '글쎄, 되묻기': [T('기생충') + '#a=' + PK('민지\n' + MANY), doubt],
   '남은 말이 있는 결과': [T('기생충') + '#a=' + PK('준호\n' + MINE)], '인정받은 화면': [T('기생충') + '#y=' + PK(MINE), async (p) => { await p.locator('#acts button').first().click(); await p.waitForTimeout(2600); }],
-  '이름 고르기': [U, async (p) => { await p.locator('[data-pick]').first().click(); await p.waitForTimeout(500); }], '설명 쪽': [U + 'how/'],
+  '이름 고르기': [U, async (p) => { await p.locator('[data-pick]').first().click(); await p.waitForTimeout(500); }], '모아 둔 한 줄': [T('기생충') + '#a=' + PK('준호\n' + MINE), async (p) => { await p.locator('#acts button', { hasText: '인정' }).first().click(); await p.waitForTimeout(600); await p.goto(U); await p.waitForTimeout(1500); }], '설명 쪽': [U + 'how/'],
 };
 const WIDTHS = [[320, 568], [360, 740], [375, 667], [390, 844], [412, 915], [430, 932]];
 
@@ -38,7 +39,7 @@ await Promise.all(WIDTHS.map(async ([w, h]) => {
   for (const [name, [url, act]] of Object.entries(SCREENS)) {
     const p = await page(w, h); await p.goto(url); await p.waitForTimeout(2600); if (act) await act(p);
     (rows[name] ??= {})[w] = await p.evaluate(measure);
-    if (w === 390 && !/설명|고르기|보내기/.test(name)) { shots[name] = path.join(RAW, Object.keys(shots).length + '.png'); await p.screenshot({ path: shots[name] }); }
+    if (w === 390 && !/설명|고르기|보내기|에서 지운|모아/.test(name)) { shots[name] = path.join(RAW, Object.keys(shots).length + '.png'); await p.screenshot({ path: shots[name] }); }
     await p.context().close();
   }
 }));
@@ -51,6 +52,7 @@ await Promise.all([
   blocked('쓴 줄을 지울 때 느림', [T('기생충') + '#ask', typed], later, 3700), blocked('쓴 줄을 지울 때 끊김', [T('기생충') + '#ask', typed], stop, 700),
   blocked('낱말을 눌렀을 때 느림', [T('기생충'), (p) => p.locator('.words [data-word]').first().click()], later, 3700),
   blocked('하나도 안 지워진 줄', [T('기생충') + '#a=' + PK('민지\n옆자리 아저씨 코 골았음'), async (p) => { await p.waitForTimeout(1500); says.한마디 = await p.locator('.stage').innerText(); await doubt(p); }], null, 300),
+  blocked('이름 없는 말', [U, type('마지막에 울었음')], null, 100), blocked('칸을 비우고 누름', [U, type('')], null, 100),
   blocked('잘린 링크', [T('기생충') + '#a=' + PK('민지\n' + MANY).slice(0, 21)], null, 700),
   (async () => { const p = await page(390, 844); await p.route(DATA, async (r) => { await new Promise((ok) => setTimeout(ok, 5000)); await r.continue().catch(() => {}); }); await p.goto(line); await p.waitForTimeout(3700); says['느린 응답(5초 늦춤)'] = await p.locator('.stage').innerText(); await p.waitForTimeout(4500); says['늦게라도 온 뒤'] = await p.locator('.stage').innerText(); await p.context().close(); })(),
   (async () => { const p = await page(390, 844); await p.route(DATA, (r) => r.abort()); await p.goto(line); await p.waitForTimeout(1500); says['끊김'] = await p.locator('.stage').innerText(); await p.context().close(); })(),
@@ -59,7 +61,7 @@ await Promise.all([
 ]);
 await b.close();
 const want = { '느린 응답(5초 늦춤)': /오래 걸려요/, '늦게라도 온 뒤': /써 준 줄 알았어요/, 끊김: /불러오지 못했어요[\s\S]*다시 해 보기/, '새 답이 40일째 안 왔을 때': /새 답을 받지 못하고 있어요/, '없는 이름': /아직 목록에 없는 이름이에요/,
-  '쓴 줄을 지울 때 느림': /오래 걸려요/, '쓴 줄을 지울 때 끊김': /불러오지 못했어요/, '낱말을 눌렀을 때 느림': /오래 걸려요/, 한마디: /없는 말이에요/, '하나도 안 지워진 줄': /어느 장면이 기억나\?/, '잘린 링크': /링크가 중간에 잘렸어요/ };
+  '쓴 줄을 지울 때 느림': /오래 걸려요/, '쓴 줄을 지울 때 끊김': /불러오지 못했어요/, '낱말을 눌렀을 때 느림': /오래 걸려요/, 한마디: /없는 말이에요/, '하나도 안 지워진 줄': /어느 장면이 기억나\?/, '잘린 링크': /링크가 중간에 잘렸어요/, '이름 없는 말': /무엇을 두고 한 말이에요\?/, '칸을 비우고 누름': /기생충, 친구가 쓴/ };
 for (const k in want) if (!want[k].test(says[k]?.replace(/[\u2060\u200b]/g, '').replace(/\s/g, ' '))) bad.push(`${k}: 안내가 안 나옴 → ${says[k]?.replace(/\n+/g, ' / ').slice(0, 200)}`);
 
 const every = Object.entries(rows).flatMap(([n, r]) => Object.entries(r).map(([w, m]) => ({ n, w, ...m }))), min = (k) => every.filter((m) => m[k] != null).sort((x, y) => x[k] - y[k])[0];
@@ -99,6 +101,8 @@ ${Object.entries(rows).map(([n, x]) => { const v = Object.values(x), lo = (k) =>
 | 하나도 안 지워지는 줄을 보냄 | 안 본 AI의 답에 없는 말이에요. + "글쎄…"를 누르면 "어느 장면이 기억나?" |
 | 링크를 중간에서 자름 | 링크가 중간에 잘렸어요. |
 | 새 답이 40일째 안 온 것처럼 날짜를 옮김 | GenRank.com의 새 답을 받지 못하고 있어요. 몇 월 며칠 주에 잰 답으로 지워요. |
+| 첫 화면 칸에 이름 없는 말을 넣음 | 무엇을 두고 한 말이에요? + 이름 고르는 목록 |
+| 첫 화면 칸을 비우고 누름 | 예문을 지운 결과로 이어짐 |
 | 목록에 없는 이름을 찾음 | 아직 목록에 없는 이름이에요. 그래도 물어볼 수 있어요. |
 `);
   console.log('docs/phone.md · docs/screens.png 씀');

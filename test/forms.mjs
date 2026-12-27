@@ -1,5 +1,5 @@
 // 규칙 시험. node test/forms.mjs   틀리면 끝 코드 1
-import { root, tokens, judge, famousOf, isGone, byAI, verdict, stays, phrase, around, headOf, isVerb, owns, confess, alikeOf, reasonOf } from '../lib/match.js';
+import { namesIn, talkOf, root, tokens, judge, famousOf, isGone, byAI, verdict, stays, phrase, around, headOf, isVerb, owns, confess, alikeOf, reasonOf } from '../lib/match.js';
 import { about, clean, collect, isChat, isDull, feelOf, namesOf, extraList, dropOf } from '../scripts/words.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -198,4 +198,11 @@ report('게임으로 끝나는 말', [...['리듬게임', '인디게임인데', 
 report('간추린 줄', [['송강호가 우산 들고 옥상에서 뛰는 얘기잖아', ''], ['송강호 보고 우리 엄마가 옥상에서 운 영화', '인정'], ['송강호 보고 우산 들고 옥상 감', '인정']].filter(([s, want]) => leanOf(s) !== want).map(([s]) => `${s}→${leanOf(s)}`), 3);
 report('털어놓은 줄', [['유튜브 요약본으로 봄', '요약'], ['결말 포함으로 봤어', '요약'], ['미안 사실 요약본 봤어 ㅋㅋ', '요약'], ['요약본밖에 안 봄', '요약'], ['요약본 봤는데 본편 보고 울었어', ''], ['봤는데 기억 안 남', '기억'], ['결말은 기억 안 나는데 옆자리 아저씨가 코 골던 건 생생함', ''], ['아직 안 봤어', '안'], ['제일 기억 남는 건 우산', ''], ['요약하면 우산 잃어버림', '']].filter(([s, want]) => confess(tokens(s).map((t) => ({ ...t, kind: t.link ? 'link' : 'mine' })), '본') !== want).map(([s]) => s), 10);
 
+
+// 첫 화면 칸: 친구 말에서 작품 이름과 말한 사람 찾기
+const LIST = [['기생충', '기생충', '영화', ''], ['괴물', '괴물', '영화', ''], ['겨울왕국', '겨울왕국', '애니', ''], ['매트릭스', '매트릭스', '영화', ''], ['듄', '듄', '영화', '듄1'], ['친구', '친구', '영화', ''], ['케이팝-데몬-헌터스', '케이팝 데몬 헌터스', '애니', '케데헌'], ['제주', '제주', '곳', ''], ['1987', '1987', '영화', '']];
+const places = [['기생충 봤는데 완벽했음', '기생충'], ['괴물 봤어', '괴물'], ['사람이 괴물 같았음', '-'], ['완전 겨울왕국이야', '?겨울왕국'], ['매트릭스 된 기분', '매트릭스'], ['총알 피하면 매트릭스 된 기분', '?매트릭스'], ['듄 봤는데 모래벌레 쩔더라', '듄'], ['친구가 봤는데 재밌대', '-'], ['친구 봤는데 니가 가라 하와이', '친구'], ['케데헌 봤어', '케이팝 데몬 헌터스'], ['제주 갔다 왔어', '제주'], ['나 1987년에 태어났어', '?1987'], ['「괴물」 한강 무섭더라', '괴물'], ['마지막에 울었음', '-'], ['c++ (.*) 봤어', '-']];
+report('친구 말에 든 이름', places.filter(([s, want]) => { const { sure, maybe } = namesIn(s, LIST); return (sure?.[1] ?? (maybe[0] ? '?' + maybe[0][1] : '-')) !== want; }).map(([s]) => s), places.length);
+const talks = [['[민지] [오후 9:12] 기생충 봤는데 완벽했음', '민지|기생충 봤는데 완벽했음'], ['[나] [오후 9:10] 기생충 어땠어?\n[민지] [오후 9:12] 봤는데 완벽했음\n[민지] [오후 9:12] 메시지도 좋고', '민지|봤는데 완벽했음 메시지도 좋고'], ['[민지] [오전 1:02] 첫 줄\n둘째 줄\n[민지] [오전 1:03] 이모티콘', '민지|첫 줄\n둘째 줄'], ['그냥 쓴 말', '-']];
+report('카카오톡에서 복사한 말', talks.filter(([s, want]) => { const t = talkOf(s); return (t ? t.who + '|' + t.said : '-') !== want; }).map(([s]) => s), talks.length);
 process.exit(failed ? 1 : 0);

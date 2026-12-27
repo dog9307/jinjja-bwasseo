@@ -43,6 +43,17 @@ jobs:
         with:
           path: cache
           key: answers-${{ github.run_id }}
+      # 한국어 위키백과 조회수(키 없음). 못 받으면 지난 값을 그대로 쓰고, 화면에는 잰 날을 같이 적는다
+      - name: 많이 찾아본 것 받기
+        if: github.event_name != 'push'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          node scripts/wiki.mjs --views
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/wiki.json
+          git diff --cached --quiet || (git commit -m "많이 찾아본 것 갱신" && git push)
       - name: 말 뽑고 저장
         if: github.event_name != 'push' && steps.fetch.outcome == 'success'
         run: |

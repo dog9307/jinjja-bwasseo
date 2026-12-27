@@ -19,7 +19,7 @@ const KIND = [ // GenRank 질문 카테고리 → 이름의 종류
 ];
 export const GROUP = { 영화: '이야기', 드라마: '이야기', 방송: '이야기', 애니: '이야기', 만화: '이야기', 웹툰: '이야기', 책: '이야기', 공연: '이야기', 게임: '게임', 곳: '곳', 축제: '곳' };
 
-function kindOf(question) {
+export function kindOf(question) {
   for (const c of question.categories || []) for (const [re, kind] of KIND) if (re.test(c.slug || c)) return kind;
   return null;
 }

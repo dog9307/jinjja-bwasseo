@@ -7,14 +7,14 @@
 //   rule   이 도구의 규칙을 다 썼을 때
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { AI, GROUP, gather, combine, wordsOf, usualOf, feelOf, dropOf, namesOf, famousList, scenesFor } from '../scripts/words.mjs';
-import { judge, alikeOf, counted, tokens, famousOf } from '../lib/match.js';
+import { judge, withWiki, alikeOf, counted, tokens, famousOf } from '../lib/match.js';
 
 const at = (f) => new URL('../' + f, import.meta.url), read = (f) => JSON.parse(readFileSync(at(f), 'utf8'));
 if (!existsSync(at('cache/answers.json'))) { console.error('답 원본(cache/answers.json)은 저장소에 없습니다. node scripts/fetch.mjs로 받은 뒤 다시 돌려 주세요.'); process.exit(1); }
 const D = read('data/words.json'), feel = feelOf(read('data/feel.json'));
 const only = (f, week) => Object.values(read(f)).filter((r) => r.week_start === week);
 const older = readdirSync(at('cache/')).map((f) => f.match(/^(\d{4}-\d\d-\d\d)\.json$/)?.[1]).filter((w) => w && w < D.week && w >= D.from);
-const drop = dropOf(read('data/not_words.json')), facts = read('data/facts.json'), famous = famousList(readFileSync(at('data/famous.txt'), 'utf8')), shown = new Set(D.titles.map((t) => t.id));
+const drop = dropOf(read('data/not_words.json')), facts = read('data/facts.json'), wiki = read('data/wiki.json').words, famous = famousList(readFileSync(at('data/famous.txt'), 'utf8')), shown = new Set(D.titles.map((t) => t.id));
 const alike = alikeOf(readFileSync(at('data/alike.txt'), 'utf8'));
 const MIN_WORDS = 3, OTHERS = 5;
 
@@ -32,7 +32,7 @@ for (const [i, t] of list.entries()) {
     const gone = (words, usual = new Set(), names = {}, scenes = undefined, pairs = []) => counted(judge(s.use, { said: words, usual, names, famous: scenes, title, plain: drop[g], alike: pairs }));
     const base = gone(new Set()).length; if (base < MIN_WORDS) continue;
     const hit = (x) => x.filter((w) => w.kind !== 'mine').length;
-    const rule = hit(gone(said(t, model), new Set([...usualBut[model][g].keys(), ...feel.모두, ...feel[g]]), namesOf(facts[t.id]), famousOf(scenesFor(t.name, famous, facts[t.id], titles), drop), alike[g]));
+    const rule = hit(gone(said(t, model), new Set([...usualBut[model][g].keys(), ...feel.모두, ...feel[g]]), namesOf(facts[t.id]), withWiki(famousOf(scenesFor(t.name, famous, facts[t.id], titles), drop), wiki[t.id]), alike[g]));
     sum.n += base; sum.same += hit(gone(said(t, model))); sum.rule += rule;
     sum.other += others.reduce((a, o) => a + hit(gone(said(o, model))), 0) / others.length;
     lines.n++; if (rule > base / 2) lines.ruleHalf++;

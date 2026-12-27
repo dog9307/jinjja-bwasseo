@@ -3,22 +3,22 @@
  "names": 100,
  "unseen": {
   "lines": 100,
-  "words": 552,
-  "gone": 382,
+  "words": 553,
+  "gone": 384,
   "ai": 229,
   "bare": 19,
   "doubt": 48,
-  "sure": 6,
-  "pct": 69.2
+  "sure": 5,
+  "pct": 69.4
  },
  "seen": {
   "lines": 100,
   "words": 591,
-  "gone": 70,
+  "gone": 74,
   "ai": 18,
   "bare": 0,
   "doubt": 0,
   "sure": 39,
-  "pct": 11.8
+  "pct": 12.5
  }
 }

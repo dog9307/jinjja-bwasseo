@@ -1,7 +1,7 @@
 // GenRank API에서 새 주의 답을 받아 cache/answers.json에 모은다. 원본은 저장소에 올리지 않는다.
 // node scripts/fetch.mjs                     이번 주 답(질문 여럿을 한 번에)
 // node scripts/fetch.mjs --week=2026-12-13   지난 주 답(질문 하나씩) → cache/2026-12-13.json. 처음 쌓을 때만 쓴다
-// 매주 받는 질문은 data/questions.json(200개). 처음 쌓을 때는 data/questions_first.json(작품과 여행지를 묻는 질문 전부)
+// 매주 받는 질문은 data/questions.json(200개). 처음 쌓을 때는 data/questions_first.json(작품, 게임, 여행지를 묻는 질문 전부와 매주 받는 질문)
 // 키는 환경 변수 GENRANK_API_KEY로만 읽고 어디에도 적지 않는다.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 

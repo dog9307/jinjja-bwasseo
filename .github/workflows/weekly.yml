@@ -1,0 +1,81 @@
+name: 매주 새 답으로 갱신
+
+# 답은 일요일에 잰다. 월·화·수에 나눠 받고, 목·금은 못 받은 것이 있을 때만 이어 받는다.
+on:
+  schedule:
+    - cron: '17 1 * * 1-5'
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: { contents: write, pages: write, id-token: write }
+concurrency: { group: site, cancel-in-progress: false }
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      # 원본 답은 저장소가 아니라 Actions 캐시에만 둔다
+      - if: github.event_name != 'push'
+        uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: answers-${{ github.run_id }}
+          restore-keys: answers-
+      # 받기가 실패해도 저장소에 있는 지난 자료로 빌드하고 배포한다. 실패는 맨 끝에서 알린다
+      - name: 새 답 받기
+        id: fetch
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: node scripts/fetch.mjs
+        env:
+          GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
+      - if: github.event_name != 'push' && !cancelled()
+        uses: actions/cache/save@v4
+        with:
+          path: cache
+          key: answers-${{ github.run_id }}
+      - name: 말 뽑고 저장
+        if: github.event_name != 'push' && steps.fetch.outcome == 'success'
+        run: |
+          node scripts/titles.mjs
+          node scripts/extract.mjs
+          # 새 자료가 시험이나 빌드에 걸리면 지난 자료로 되돌려 배포한다. 원본은 캐시에 남아 다음 날 다시 해 본다
+          if ! (node test/forms.mjs && node scripts/build.mjs); then
+            echo "::warning::새 답으로 만든 자료가 시험에 걸려 지난 자료로 배포해요"
+            git checkout -- data; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/titles.json data/words.json
+          git diff --cached --quiet || (git commit -m "새 답으로 갱신" && git push)
+
+      - run: node test/forms.mjs
+      - run: node scripts/build.mjs
+      # 새로 들어온 이름의 공유 그림. 못 찍어도 배포는 이어 간다(그 이름은 대표 그림을 쓴다)
+      - name: 새 이름의 공유 그림
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: |
+          npm install --no-save playwright-core@1.49.1
+          sudo apt-get install -y -qq ffmpeg
+          (node scripts/serve.mjs &) ; sleep 2
+          PLAYWRIGHT_FROM="$PWD/package.json" node scripts/og.mjs
+          git add web/og
+          git diff --cached --quiet || (git commit -m "새 이름의 공유 그림" && git push)
+          node scripts/build.mjs
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: pages
+        uses: actions/deploy-pages@v4
+      - name: 답을 못 받았으면 알리기
+        if: steps.fetch.outcome == 'failure'
+        run: echo "::error::새 답을 받지 못해 지난 자료로 배포했어요" && exit 1

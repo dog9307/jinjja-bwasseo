@@ -3,7 +3,7 @@
 "나 그거 봤어" 하는 친구가 쓴 한 줄에서, **안 본 AI도 하는 말을 지우는** 웹입니다. 영화, 드라마, 책, 만화, 게임, 여행지 1,888개를 담았습니다.
 
 - 써 보기: https://dog9307.github.io/jinjja-bwasseo/
-- 시연 영상(82초): https://www.youtube.com/watch?v=Te87gBtCOvE
+- 시연 영상(82초): https://www.youtube.com/watch?v=vDa6_5t0rnA
 
 > 「기생충」 봤다는 친구 1: ~~스릴러에~~ ~~블랙코미디까지~~ ~~완벽했음~~ ~~빈부격차~~ ~~메시지도~~ 좋고
 >

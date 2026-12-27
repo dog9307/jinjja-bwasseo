@@ -23,6 +23,8 @@ const old = existsSync(at('data/words.json')) && !FIRST ? read('data/words.json'
 const got = Object.values(read(file)), latest = got.filter((r) => plan.has(r.question.slug)).map((r) => r.week_start).sort().at(-1), all = got.filter((r) => r.week_start === latest);
 const planned = all.filter((r) => plan.has(r.question.slug)).length;
 if (planned < plan.size * 0.95) { console.log(`${latest} 주 답이 아직 ${planned}/${plan.size}개입니다. 지난 자료(${old.week})를 그대로 둡니다.`); process.exit(0); }
+const countOf = (list) => list.flatMap((r) => r.responses.filter((a) => a.response_text && AI[a.model_id])).length;
+if (old.week === latest && countOf(all) <= (old.answers?.[latest] || 0)) { console.log(`${latest} 주 답 ${old.answers[latest]}개로 만든 자료가 이미 있습니다. 그대로 둡니다.`); process.exit(0); }
 
 const now = gather(all, titles), weekNo = (week) => Math.round((Date.parse(week) - Date.parse('2026-01-04')) / 6048e5), LATEST = weekNo(latest);
 const recent = (week) => LATEST - weekNo(week) < KEEP_WEEKS, alive = (who) => who.map((n) => (LATEST - n < KEEP_WEEKS ? n : 0)), heads = (who) => who.filter(Boolean).length;
@@ -32,7 +34,7 @@ const past = older.map((w) => gather(Object.values(read(`cache/${w}.json`)).filt
 // ── 주마다 모은 답의 수 ──
 const answers = Object.fromEntries(Object.entries(old.answers || {}).filter(([w]) => recent(w)));
 for (const [week, list] of [[latest, all], ...older.map((w) => [w, Object.values(read(`cache/${w}.json`)).filter((r) => r.week_start === w)])]) {
-  answers[week] = list.flatMap((r) => r.responses.filter((a) => a.response_text && AI[a.model_id])).length;
+  answers[week] = Math.max(answers[week] || 0, countOf(list)); // 같은 주를 질문을 줄여 다시 받아도 많은 쪽을 둔다
 }
 
 // ── 화면에 보일 문장 고르기 ──
@@ -165,7 +167,7 @@ const both = (a, b) => a.map((n, i) => Math.max(n, b[i]));
 const result = [];
 for (const t of out) {
   const was = before.get(t.id);
-  if (was) { t.who = both(t.who, alive(was.who)); for (const [w, n] of Object.entries(was.hits || {})) if (LATEST - w < KEEP_WEEKS) t.hits[w] ??= n; }
+  if (was) { t.who = both(t.who, alive(was.who)); for (const [w, n] of Object.entries(was.hits || {})) if (LATEST - w < KEEP_WEEKS) t.hits[w] = Math.max(t.hits[w] || 0, n); }
   t.n = heads(t.who); if (t.n < (famous.get(t.name)?.length >= 5 ? 1 : MIN_AI)) continue; // 유명한 장면을 따로 물어 둔 이름은 한 곳만 말했어도 쪽을 만든다
   before.delete(t.id);
   t.born = was ? was.born : old.week ? latest : t.born; // 이번 주에 처음 들어온 이름
@@ -184,7 +186,7 @@ for (const t of out) {
   result.push(t);
 }
 for (const t of before.values()) { // 이번 주 답에 안 나온 이름. 친구에게 보낸 링크가 끊기지 않게 쪽은 두고, 열두 주가 지난 근거만 뺀다
-  if (t.week >= latest || !listed.has(t.id)) continue;
+  if (!listed.has(t.id)) continue;
   const at = new Map(), lines = t.lines.filter((l, i) => recent(l[3]) && at.set(i, at.size)), keep = (list) => list.filter((i) => at.has(i)).map((i) => at.get(i));
   const said = Object.fromEntries(Object.entries(t.said).map(([k, [proof, face, noun, who]]) => [k, [keep(proof), face, noun, alive(who)]]).filter(([, w]) => w[0].length)), who = alive(t.who);
   result.push({ ...t, who, n: heads(who), hits: Object.fromEntries(Object.entries(t.hits || {}).filter(([w]) => LATEST - w < KEEP_WEEKS)), lines, talk: keep(t.talk), said, common: Object.fromEntries(Object.entries(t.common || {}).filter(([, n]) => LATEST - n < KEEP_WEEKS)), beside: Object.fromEntries(Object.entries(t.beside || {}).filter(([, n]) => LATEST - n < KEEP_WEEKS)), fresh: undefined });

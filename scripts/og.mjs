@@ -14,7 +14,7 @@ mkdirSync(OUT, { recursive: true });
 const titles = JSON.parse(readFileSync(path.join(ROOT, 'site/titles.json'), 'utf8')).map(([id, name, kind]) => ({ id, name, kind })); // 빌드한 목록: 답에 아직 안 나온 이름난 것까지
 const ASK = { 책: ['읽은', '읽었어'], 만화: ['읽은', '읽었어'], 게임: ['해 본', '해 봤어'], 곳: ['가 본', '가 봤어'], 축제: ['가 본', '가 봤어'] };
 
-const browser = await chromium.launch(process.env.CI ? {} : { channel: 'chrome' });
+const browser = await chromium.launch({ channel: 'chrome' });
 const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
 await page.goto('http://127.0.0.1:4173/how/');
 await page.evaluate(() => {

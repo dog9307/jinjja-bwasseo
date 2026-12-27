@@ -35,11 +35,14 @@ async function ask(slugs) {
       return { results: PAST ? [body] : body.results || [], today: left('x-quota-remaining'), month: left('x-quota-month-remaining') };
     }
     if (PAST && r.status === 404) return { results: [], today: Infinity, month: Infinity }; // 그 주에는 없던 질문
+    const wait = +r.headers?.get?.('retry-after') || 0;
+    if (r.status === 429 && wait > 300) return { results: [], today: 0, month: Infinity }; // 하루나 한 달 몫을 다 썼다. 자정까지 기다리지 않고 다음에 이어 받는다
     if (n === 4 || (r.status >= 400 && r.status < 429)) { console.error('API 오류', r.status); process.exit(1); }
-    await sleep(Math.max(+r.headers?.get?.('retry-after') || 0, 20 * n) * 1000);
+    await sleep(Math.max(wait, 20 * n) * 1000);
   }
 }
 
+if (!existsSync(FILE)) writeFileSync(FILE, '{}');
 let size = 1; // 먼저 하나만 물어 오늘과 이달에 남은 횟수를 본다
 while (todo.length) {
   const { results, today, month } = await ask(todo.splice(0, size));

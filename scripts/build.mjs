@@ -173,7 +173,7 @@ ${turned(t).length ? `<section><h2>이번 주부터 새로 지워지는 말</h2>
 ${!t.talk.length && asked.length ? `<section><h2>안 ${verb} AI가 한 말</h2><p>AI가 이름만 꼽거나 짧게만 말했어요. ${asked.map((q, i) => `<a href="${source(q)}">GenRank.com에서 원문 보기${asked.length > 1 ? ' ' + (i + 1) : ''}</a>`).join(', ')} <small>${weekOf(t.week)}</small></p></section>` : ''}${t.talk.length ? `<section class="talk"><h2>안 ${verb} AI가 한 말</h2><p>AI는 ${verb === '읽은' ? '책장을 넘겨 본' : `「${esc(t.name)}」${obj} ${verb}`} 적이 없어요. ${t.talk.length > 2 ? '그런데도 이만큼 말해요.' : '그런데도 이렇게 말해요.'}${chorus ? ' 짙은 말은 다른 AI도 똑같이 한 말이에요.' : ''} 틀린 말도 섞여 있어요.</p>
 <ul class="six">${t.talk.map((i) => t.lines[i]).map(([a, s, q, w]) => `<li><b>${esc(D.ai[a])}</b><p>${marked(s, others(a))}</p><a href="${source(q)}">GenRank.com에서 원문 보기</a><small>${weekOf(w)}</small></li>`).join('')}</ul></section>` : ''}
 ${words.length ? `<section><h2>그래서 이런 말은 지워져요</h2><p>${t.n > 1 ? `숫자는 그 말을 한 AI의 수예요. ${t.n === 6 ? '여섯 AI가 모두' : `여섯 AI 가운데 ${HANGUL[t.n]}이`} 이야기했어요. ` : ''}누르면 누가 한 말인지 나와요. ${weeks}</p><ul class="words">${words.map((w) => `<li>${chip(w[2], w[1])}<small>${w[0]}</small></li>`).join('')}</ul></section>` : ''}
-${known({ kind: t.kind, scenes, cast, more, item: t.item, head: 'AI가 안 했어도 흐려지는 말', note: `안 ${verb} 사람도 아는 말이라 줄은 안 긋고 흐리게만 해요. GenRank.com 답에서 온 말이 아니에요.` })}
+${known({ kind: t.kind, scenes, cast, more, item: t.item, head: 'AI가 안 했어도 흐려지는 말', note: `안 ${verb} 사람도 아는 말이라 줄은 안 긋고 흐리게만 해요. 이 목록은 GenRank.com 답에서 온 것이 아니에요. 여기 있어도 AI가 한 말이면 줄을 그어요.` })}
 <section class="next"><h2>${did === '가 봤어' ? '여기도' : '이것도'} 진짜 ${did}?</h2><ul class="more">${next.map((x) => `<li><a href="${base}t/${encodeURIComponent(x.id)}/">${esc(x.name)}</a></li>`).join('')}</ul></section>
 </main>
 ${dialogs}`;
@@ -247,9 +247,9 @@ const rich = (t) => t.n >= 3 && Object.keys(t.said).length >= 15;
 // 데이터에서 찾은 것: 안 본 AI는 지루하다는 말을 거의 안 한다(test/never.mjs로 센 값)
 const from = (l) => `<p class="from"><a href="${source(l.q)}">GenRank.com에서 원문 보기</a> <small>${weekOf(l.week)}</small></p>`, period = `${day(N.from)} 주부터 ${N.week.slice(0, 4) === N.from.slice(0, 4) ? weekOf(N.week) : day(N.week) + ' 주'}까지 ${N.weeks}주`;
 const never = () => `<section class="never"><h2>안 본 AI는 지루하다는 말을 거의 안&nbsp;해요</h2>
-<p>AI 여섯이 작품과 여행지 ${N.names.toLocaleString()}개를 두고 쓴 문장 ${N.sentences.toLocaleString()}개를 다 뒤졌어요. 그게 지루하다고 한 문장은 <b>${N.real.length}개</b>뿐이고, “재미없다”와 “졸리다”는 한 번도 없었어요.</p>
+<p>AI 여섯이 작품과 여행지 ${N.names.toLocaleString()}개를 두고 쓴 문장 ${N.sentences.toLocaleString()}개를 다 뒤졌어요. 그 작품에 지루한 데가 있다고 한 문장은 <b>${N.real.length}개</b>뿐이고, “재미없다”와 “졸리다”는 한 번도 없었어요.</p>
 <p class="line">${esc(D.ai[N.nice[0].ai])}: ${esc(N.nice[0].text.replace(/^추천 이유: /, '')).replace(/지루할 틈이 없습니다/, '<mark>$&</mark>')}</p>${from(N.nice[0])}
-<p>골라 달라는 말에 답하는 AI라 좋은 말만 해요. 그래서 “글쎄…”를 누르면 친구에게 <b>“별로였던 장면은 뭐야?”</b> 하고 되물어요. 안 본 AI의 말을 옮겨서는 답하기 어려운 물음이에요.</p>
+<p>골라 달라는 말에 답하는 AI라 별로였던 얘기는 잘 안 꺼내요. 그래서 “글쎄…”를 누르면 친구에게 <b>“별로였던 장면은 뭐야?”</b> 하고 되물어요. 안 본 AI의 말을 옮겨서는 답하기 어려운 물음이에요.</p>
 <p class="note">${period} 답에서 셌어요. <a href="how/#never">어떻게 셌나요?</a></p></section>
 `;
 function homePage() {
@@ -344,13 +344,13 @@ ${row('이 도구처럼 다섯 가지를 다 썼을 때', M.rule)}
 <h2 id="never">안 본 AI가 거의 안 하는 말은 무엇인가요?</h2>
 <p>지루하다는 말이에요. ${period} 동안 AI 여섯이 이름 ${N.names.toLocaleString()}개를 두고 쓴 문장 ${N.sentences.toLocaleString()}개에서 “지루”, “따분”, “실망”, “노잼”, “재미없다”, “졸리다”, “별로였다”, “돈이 아깝다”를 찾았어요. 이런 말이 든 문장은 ${N.hits}개였고, 모두 읽어 봤어요.</p>
 <table><thead><tr><th>문장에 든 말</th><th>문장</th></tr></thead><tbody>
-<tr><td>그 작품이 지루하다거나 지루할 수 있다고 한 문장</td><td>${N.real.length}개</td></tr>
-<tr><td>“지루할 틈이 없다”, “지루하다는 편견을 깬다”처럼 안 지루하다는 말이거나 다른 이야기</td><td>${N.hits - N.real.length}개</td></tr>
+<tr><td>그 작품에 지루한 데가 있다고 한 문장</td><td>${N.real.length}개</td></tr>
+<tr><td>“지루할 틈이 없다”, “지루하다는 편견을 깬다”처럼 안 지루하다는 말이거나, 다른 작품 이야기</td><td>${N.hits - N.real.length}개</td></tr>
 <tr><td>“재미없다”, “졸리다”, “별로였다”, “돈이 아깝다”</td><td>${N.count.재미없다 + N.count.졸리다 + N.count.별로였다 + N.count.아깝다}개</td></tr>
 </tbody></table>
-<p>${N.real.length}개는 이래요.</p>
-<div class="never">${N.real.map((l) => `<p class="line">「${esc(l.name)}」 ${esc(D.ai[l.ai])}: ${esc(l.text.replace(/^이유: /, ''))}</p>${from(l)}`).join('\n')}</div>
-<p>GenRank.com의 질문은 거의 다 골라 달라는 물음이라, AI가 좋은 말만 골라 한 것이기도 해요. AI에게 “뭐가 별로야?” 하고 따로 물으면 지어서라도 답할 수 있어요. 그래서 이 말이 있다고 진짜 봤다는 뜻은 아니에요. 다만 추천하는 말을 옮겨 적어서는 안 나오는 말이라, “글쎄…”를 누르면 별로였던 데를 물어요. 같은 까닭으로 “지루하다”, “별로다”, “실망”, “재미없다”는 아무 데나 붙는 감상 말인데도 흐리지 않고 남겨요. 그 이름을 두고 AI가 한 적이 있을 때만 지워요.</p>
+<p>${N.real.length}개는 이래요.${N.real.length > 1 && new Set(N.real.map((l) => l.name + l.ai)).size === 1 ? ` 모두 ${esc(D.ai[N.real[0].ai])}가 「${esc(N.real[0].name)}」 앞부분을 두고 한 말이에요.` : ''}</p>
+<div class="never">${[...Map.groupBy(N.real, (l) => l.q)].map(([q, list]) => list.map((l) => `<p class="line">「${esc(l.name)}」 ${esc(D.ai[l.ai])}, ${weekOf(l.week)}: ${esc(l.text.replace(/^이유: /, ''))}</p>`).join('\n') + `<p class="from"><a href="${source(q)}">GenRank.com에서 원문 보기</a></p>`).join('\n')}</div>
+<p>GenRank.com의 질문은 거의 다 골라 달라는 물음이라, AI가 나쁜 말을 꺼낼 일이 적은 까닭도 있어요. “호불호가 갈린다”, “전개가 느린 편”처럼 에둘러 말한 문장도 드물게 있어요. AI에게 “뭐가 별로야?” 하고 따로 물으면 지어서라도 답할 수 있어요. 그래서 이 말이 있다고 진짜 봤다는 뜻은 아니에요. 다만 추천하는 말을 옮겨 적어서는 잘 안 나오는 말이라, “글쎄…”를 누르면 별로였던 데를 물어요. 같은 까닭으로 “지루하다”, “별로다”, “실망”, “재미없다”는 아무 데나 붙는 감상 말인데도 흐리지 않고 남겨요. AI가 그 이름을 두고 지루하다고 한 문장이 있을 때만 지워요.</p>
 <h2>카톡 말투로 쓰면 얼마나 지워지나요?</h2>
 <p>이 도구의 규칙을 모르는 Claude에게 이름 ${L.names}개를 주고, 안 본 사람이 본 척하는 줄과 본 사람이 쓸 법한 줄을 하나씩 짓게 했어요. 받은 줄은 고치지 않았고, 이 줄을 보고 규칙을 고치지도 않았어요.</p>
 <table class="four"><thead><tr><th>어떤 줄인가</th><th>지워진 말</th><th>“글쎄”가 앞</th><th>“인정”이 앞</th><th>둘 다 같게</th></tr></thead><tbody>
@@ -365,7 +365,7 @@ ${[['안 본 사람이 본 척하는 줄', L.unseen], ['본 사람이 쓸 법한
 <h2>새 답을 못 받거나 인터넷이 느리면요?</h2>
 <p>이 화면은 GenRank.com API를 바로 부르지 않고, 미리 받아 둔 답을 써요. API가 막히거나 하루 몫이 다 되면 받아 둔 답으로 계속 지우고, 새 답이 15일 넘게 없으면 화면 아래에 “GenRank.com의 새 답을 받지 못하고 있어요”와 잰 주를 적어요. 지울 말을 받는 데 3초가 넘으면 “지울 말을 받는 데 오래 걸려요”, 끊기면 “지울 말을 불러오지 못했어요”와 다시 해 보는 단추가 나와요. 목록에 없는 이름은 없다고 알리고, 적은 그대로 물을 수 있게 해요.</p>
 <h2>내가 쓴 글은 어디에 남나요?</h2>
-<p>친구에게 보내는 링크의 # 뒤에만 있어요. 이 부분은 브라우저가 서버로 보내지 않아요. 인정한 한 줄은 이 브라우저에만 100개까지 저장되고, 첫 화면에서 뺄 수 있어요. 내가 쓴 줄은 글 대신 되돌릴 수 없는 짧은 지문만 이 브라우저에 남겨서, 그 링크를 다시 열었을 때 내 줄인지 알아봐요. 친구가 보낸 줄은 이름마다 여섯 개까지 이 브라우저에 남겨 두어, 따로 온 줄을 한 링크로 모을 수 있어요. 별명을 적으면 그것도 링크의 # 뒤에 같이 담겨요.</p>
+<p>친구에게 보내는 링크의 # 뒤에만 있어요. 이 부분은 브라우저가 서버로 보내지 않아요. 인정한 한 줄은 이 브라우저에만 100개까지 저장되고, 첫 화면에서 뺄 수 있어요. 내가 쓴 줄은 글 대신 되돌릴 수 없는 짧은 지문만 이 브라우저에 남겨서, 그 링크를 다시 열었을 때 내 줄인지 알아봐요. 친구가 보낸 줄은 물음 하나에 여섯 개까지, 물음 서른 개까지 이 브라우저에 남겨 두어, 따로 온 줄을 한 링크로 모을 수 있어요. 별명을 적으면 그것도 링크의 # 뒤에 같이 담기고, 다음에 다시 안 적어도 되게 이 브라우저에 남아요.</p>
 </main>`;
   return page({ base: '../', at: 'how/', script: false, title: '어떻게 지우나요? — 진짜 봤어?', desc: '안 본 AI가 한 말을 어떻게 모으고 지우는지, 안 본 쪽끼리는 정말 같은 말을 하는지 재 본 결과를 적었어요.', body });
 }

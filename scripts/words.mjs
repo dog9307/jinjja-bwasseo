@@ -228,6 +228,10 @@ export const extraList = (text, drop) => text.split(/\r?\n/).filter((x) => x && 
   return { id: name.replace(/[^가-힣A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase(), name, kind, also, famous: split(scenes), more: split(cast).map((x) => x.match(/^(.+?)\((.+)\)$/)).map(([, full, role]) => [full, role, ...new Set((full.length > 1 ? parts({ name: full, role }) : [full]).filter(own))]).filter((x) => x.length > 2 || x[0].includes(' ')) };
 });
 
+// 그 이름이 지루하다고 한 말인가. "미술 책은 지루하다는 편견을 깬다", "노잼 도시 이미지를 벗었다", "과금은 로블록스가 가장 낮고, 템빨은 다소 지루할 수 있다"(다른 게임)는 아니다
+const SOUR = new Set(['지루', '따분', '실망', '지겹다', '별로']);
+export const isDull = (use) => use.split(/,\s*/).some((x) => /(다소|좀|조금|꽤|너무) (지루|따분)(한|할 수|하)/.test(x) && !/^[가-힣A-Za-z0-9]{1,10}[은는] /.test(x.trim()));
+
 // 이름 하나 → Map(뿌리 → { ai: Map(모델 → [문장, …]), face: { 겉모습: 수 } })
 export function wordsOf(t, except = null) {
   const words = new Map();
@@ -236,6 +240,7 @@ export function wordsOf(t, except = null) {
     if (model === except) continue;
     for (const s of list) for (const { word, at, key, link, tail } of tokens(s.use)) {
       if (link || tail || self.has(key) || /^\d+$/.test(key)) continue;
+      if (SOUR.has(key) && !isDull(s.use)) continue;
       if (key === '좋다' && /[가-힣]기(에|에도|에는|도)? $/.test(s.use.slice(0, at))) continue; // "보기 좋다"는 그 작품이 좋다는 말이 아니다
       const w = words.get(key) ?? words.set(key, { ai: new Map(), face: {} }).get(key);
       w.face[word] = (w.face[word] || 0) + 1;

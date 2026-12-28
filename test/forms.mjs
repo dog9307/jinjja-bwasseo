@@ -176,9 +176,9 @@ report('참고 글 제목', Object.values(refer.ai).flat().map((s) => s.text).fi
 const blur = verdict(judge('송강호 조명', { said: T.said, usual: {} }), { ...T, beside: ['조명'] }, { verb: '본' }).big;
 report('섞어 한 말', [blur, phrase(judge('조명 켜진 우산', { said: {}, usual: {} }), [], ['조명'])].filter((x) => /아무도|이렇게 말한|조명/.test(x)), 2);
 
-// 19. 머리글 “…”에 놓는 말은 AI 문장에 있는 온전한 낱말이다("첫사 · 한옥마"처럼 잘리지 않는다)
+// 19. 머리글 “…”에 놓는 말은 AI 문장에 있는 온전한 낱말이다("첫사 · 한옥마"처럼 잘리지 않는다). 문장에는 "이장하면서"만 남았어도 "이장한"은 온전한 낱말이다
 const book = JSON.parse(readFileSync(new URL('../data/words.json', import.meta.url), 'utf8')), TAILS = /^(이|가|은|는|을|를|의|에|에서|에게|로|입니다|이에요|이라고|이라서|으로|으로서|으로도|와|과|도|만|까지|부터|라는|이라는|인|이고|이며|나|이나|처럼|보다|들|들이|들의|들을|들과|들은|적|적인|적으로|성|화|한|하고|하는|하며|함|된|되는|스러운|로운|롭게|감|사|식|형|상|력|극|물|전|별)$/;
-const cutoff = [], faces = book.titles.flatMap((t) => { const ws = t.lines.flatMap((l) => l[1].match(/[가-힣]+/g) ?? []); return Object.entries(t.said).filter(([, s]) => s[3].filter(Boolean).length > 3 && /^[가-힣]{2,}$/.test(s[1])).map(([key, s]) => { if (!ws.some((w) => w === s[1] || (w.startsWith(s[1]) && TAILS.test(w.slice(s[1].length)))) && !t.lines.some((l) => l[1].replace(/\s/g, '').includes(s[1]) && !l[1].includes(s[1]))) cutoff.push(`${t.name}:${s[1]}`); return key; }); });
+const cutoff = [], faces = book.titles.flatMap((t) => { const ws = t.lines.flatMap((l) => l[1].match(/[가-힣]+/g) ?? []); return Object.entries(t.said).filter(([, s]) => s[3].filter(Boolean).length > 3 && /^[가-힣]{2,}$/.test(s[1])).map(([key, s]) => { if (!ws.some((w) => w === s[1] || (w.startsWith(s[1]) && TAILS.test(w.slice(s[1].length)))) && !(s[1] === key + '한' && ws.some((w) => w.startsWith(key + '하'))) && !t.lines.some((l) => l[1].replace(/\s/g, '').includes(s[1]) && !l[1].includes(s[1]))) cutoff.push(`${t.name}:${s[1]}`); return key; }); });
 report('온전한 머리글 낱말', cutoff, faces.length, 0.01); // 매주 바뀌는 자료라 백에 하나까지는 배포를 막지 않는다
 
 // 20. 자바스크립트가 따로 쓰는 이름을 넣어도 멈추지 않고, "토할 뻔해서"를 뻔하다로 읽지 않는다

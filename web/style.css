@@ -94,6 +94,7 @@ h1 { font-size: clamp(27px, 7.4vw, 40px); line-height: 1.25; font-weight: 800; l
 .btn[disabled] { opacity: .35; cursor: default }
 
 section { padding: 40px 0; border-top: 1px solid var(--line) }
+.today { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--line); max-width: 760px } .today .who { margin: 0 } .today .say { margin-top: 4px } .today .tell { margin-top: 10px } .today .tell a { color: inherit } .today .btn { display: block; max-width: 420px; margin-top: 16px } .raved { list-style: none; margin: 0 0 18px; padding: 0; columns: 2 260px; column-gap: 40px } .raved li { padding: 7px 0; break-inside: avoid }
 .try { max-width: 760px; margin: 0 } .try .box { margin-top: 18px; min-height: 92px } .try .from { margin-top: 10px } .pair .ex .who { margin-top: 34px }
 .quotes { list-style: none; margin: 0 0 18px; padding: 0 } .quotes li { padding: 13px 0; border-top: 1px solid var(--line) } .quotes .from { margin-top: 2px } .unseen > p b { color: var(--ink) } .unseen h3 { font-size: 21px; font-weight: 800; letter-spacing: -.035em; margin: 34px 0 6px }
 .looked ol { list-style: none; margin: 0; padding: 0 } .looked li { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; border-top: 1px solid var(--line) } .looked li > a { padding: 9px 0; font-size: 19px; font-weight: 600; letter-spacing: -.02em; text-decoration: none } .looked small { flex: none; font-size: 15px } .looked small a { display: inline-block; padding: 11px 0; color: var(--dim) }

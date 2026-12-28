@@ -22,7 +22,7 @@ const old = existsSync(at('data/words.json')) && !FIRST ? read('data/words.json'
 // ── 한 주의 답만 쓴다. 새 주를 다 받을 때까지는 지난 자료를 그대로 둔다 ──
 const got = Object.values(read(file)), latest = got.filter((r) => plan.has(r.question.slug)).map((r) => r.week_start).sort().at(-1), all = got.filter((r) => r.week_start === latest);
 const planned = all.filter((r) => plan.has(r.question.slug)).length;
-if (planned < plan.size * 0.95) { console.log(`${latest} 주 답이 아직 ${planned}/${plan.size}개입니다. 지난 자료(${old.week})를 그대로 둡니다.`); process.exit(0); }
+if (planned < plan.size * 0.95) { console.log(`${latest ?? '이번'} 주 답이 아직 ${planned}/${plan.size}개입니다. 지난 자료(${old.week})를 그대로 둡니다.`); process.exit(0); }
 const countOf = (list) => list.flatMap((r) => r.responses.filter((a) => a.response_text && AI[a.model_id])).length;
 if (old.week === latest && countOf(all) <= (old.answers?.[latest] || 0)) { console.log(`${latest} 주 답 ${old.answers[latest]}개로 만든 자료가 이미 있습니다. 그대로 둡니다.`); process.exit(0); }
 

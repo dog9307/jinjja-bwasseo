@@ -4,12 +4,12 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } fr
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { GROUP, feelOf, namesOf, dropOf, famousList, scenesFor, extraList } from './words.mjs';
-import { judge, withWiki, flat, alikeOf, isGone, tokens, famousOf, glue, byAI, isStay, chorus, verdict, reasonOf, goneIn, knit, hits, around, headOf, isVerb, weekOf, HANGUL } from '../lib/match.js';
+import { judge, withWiki, flat, alikeOf, isGone, tokens, famousOf, glue, byAI, isStay, chorus, verdict, reasonOf, goneIn, knit, hits, around, headOf, isVerb, weekOf, weeksOf, HANGUL } from '../lib/match.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), OUT = path.join(ROOT, 'site');
 const SITE = (process.env.SITE_URL || 'https://dog9307.github.io/jinjja-bwasseo/').replace(/\/?$/, '/');
 const read = (f) => JSON.parse(readFileSync(path.join(ROOT, f), 'utf8'));
-const D = read('data/words.json'), M = read('data/measure.json'), L = read('data/lines.json'), N = read('data/never.json'), U = read('data/unseen.json'), W = read('data/wiki.json'), DEMO = read('data/demo.json'), HOME = read('data/home.json').이름;
+const D = read('data/words.json'), M = read('data/measure.json'), L = read('data/lines.json'), N = read('data/never.json'), U = read('data/unseen.json'), W = read('data/wiki.json'), DEMO = read('data/demo.json'), { 이름: HOME, 오늘: TODAY } = read('data/home.json');
 const FACTS = read('data/facts.json'), PICKED = read('data/titles.json'), ALIAS = read('data/alias.json');
 const FAMOUS = famousList(readFileSync(path.join(ROOT, 'data/famous.txt'), 'utf8')), PLAIN = read('data/not_words.json'), DROP = dropOf(PLAIN);
 const ALIKE = alikeOf(readFileSync(path.join(ROOT, 'data/alike.txt'), 'utf8')), PAIRS = Object.values(ALIKE).flat().length; // 뜻이 같은 말
@@ -82,7 +82,7 @@ function page({ base, at, title, desc, share = desc, body, data = '', script = t
 <link rel="stylesheet" href="${base}font/first.css">
 <link rel="stylesheet" href="${base}style.css">${ld ? `\n<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>
-<body ${data} data-week="${D.week}">${script ? `\n<script>if (location.hash.startsWith('#ask')) document.documentElement.className = 'asked'</script>` : ''}
+<body ${data} data-week="${D.week}">${script ? `\n<script>if (/^#(ask|today)/.test(location.hash)) document.documentElement.className = 'asked'</script>` : ''}
 ${body}
 <footer class="wrap">
 <p>출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> · ${day(week)} 주에 잰 AI 답변. 출연자, 등장인물, 명소 이름은 <a href="https://www.wikidata.org/">위키데이터</a>와 Claude, 유명해서 아는 말은 Claude와 <a href="https://ko.wikipedia.org/">한국어 위키백과</a>에서 왔어요.</p>
@@ -106,7 +106,7 @@ const rules = (t) => { const g = GROUP[t.kind]; return { said: t.said, names: t.
 const besideOf = (t) => Object.keys(t.beside || {}).filter((k) => !t.said[k]); // 다른 이름과 섞어 말해 누구 이야기인지 모르는 말. "아무도 안 한 말"에서 뺀다
 // 머리글("안 본 AI 여섯은 다 “…” 얘기를 했어요")에 놓을 꼴: 이름씨로 쓰인 적이 없는 말은 조사를 떼고, 그래도 풀이말 토막이면 머리글에 안 쓴다
 const faceFor = ([, face, noun], k) => { const rest = face.startsWith(k) && k.length > 1 ? face.slice(k.length) : ''; return !noun && (/^(들|들의|들이|들은|의|을|를|과|와|에|에게|부터|까지)$/.test(rest) || (rest === '이' && (k.charCodeAt(k.length - 1) - 0xac00) % 28 > 0)) ? k : face; };
-const awkward = (w, k, face) => heads(w) > 3 && !w[2] && (/^(견디|대하)/.test(k) || (!isVerb(k, face) && /(디|이나|로도|니다|며|는|[떠]난|게|해|도|로|에|에서|을|기|의)$/.test(face)));
+const awkward = (w, k, face) => heads(w) > 3 && !w[2] && (/^(견디|대하)/.test(k) || (!isVerb(k, face) && /(디|이나|로도|니다|며|는|[떠]난|게|해|도|로|에|에서|을|기|의|한)$/.test(face)));
 const seenOf = (t) => Object.values(t.hits || {}).reduce((a, n) => a + n, 0); // 쌓아 둔 주에 그 이름을 말한 AI 답의 수
 const saidOf = (t) => Object.fromEntries(Object.entries(t.said).map(([k, w]) => { const face = faceFor(w, k); return [k, [w[0], face, bits(w), ...(awkward(w, k, face) ? [1] : [])]]; })), view = (t) => ({ name: t.name, group: GROUP[t.kind], ai: D.ai, said: saidOf(t), usual: D.usual[GROUP[t.kind]], lines: t.lines, common: commonOf(t), beside: besideOf(t), seen: seenOf(t) }); // 화면이 쓰는 꼴
 const marked = (s, on) => { let out = '', at = 0; for (const [from, to] of hits(s, on)) { out += esc(knit(s.slice(at, from))) + `<mark>${esc(s.slice(from, to))}</mark>`; at = to; } return out + esc(knit(s.slice(at))); };
@@ -248,25 +248,38 @@ function demo(t, line, late = 700) {
 const FRONT = new Set(Object.values(HOME).flat());
 const rich = (t) => t.n >= 3 && Object.keys(t.said).length >= 15;
 const from = (l) => `<p class="from"><a href="${source(l.q)}">GenRank.com에서 원문 보기</a> <small>${weekOf(l.week)}</small></p>`, period = `${day(N.from)} 주부터 ${N.week.slice(0, 4) === N.from.slice(0, 4) ? weekOf(N.week) : day(N.week) + ' 주'}까지 ${N.weeks}주`;
-// 데이터에서 찾은 것: 같은 이름을 두고는 여섯이 같은 말을 하고(test/measure.mjs), 안 봤다고 밝힌 답은 없었다(test/unseen.mjs)
-if (U.told) throw Error('안 봤다고 밝힌 답이 생겼다. 첫 화면과 설명 쪽, README의 말을 고칠 것');
+// 데이터에서 찾은 것: 같은 이름을 두고는 여섯이 같은 말을 하고(test/measure.mjs), 안 봤다고 밝힌 답은 딱 하나였다(test/unseen.mjs)
+if (U.told !== 1 || U.did) throw Error('봤다거나 안 봤다고 밝힌 답의 수가 달라졌다. 첫 화면과 설명 쪽, README의 말을 고칠 것');
 const span = (from, to) => `${day(from)} 주부터 ${to.slice(0, 4) === from.slice(0, 4) ? weekOf(to) : day(to) + ' 주'}까지`;
-const quote = (l) => `<li><b>${esc(D.ai[l.ai])}</b><p class="line">${esc(l.text).replace(/제 취향으로|개인적으로는|저는(?= 밥)/, '<mark>$&</mark>')}</p><p class="from"><a href="${source(l.q)}">GenRank.com에서 원문 보기</a> <small>${weekOf(l.week)}</small></p></li>`;
-const SAID = [/도쿄 이야기/].map((re) => U.say.find((l) => re.test(l.text))).filter(Boolean);
+const quote = (l) => `<li><b>${esc(D.ai[l.ai])}</b><p class="line">${esc(l.text).replace(/제 취향으로|개인적으로는|저는 직접 읽어보지 않았습니다|독창적인 명작으로 꼽힙니다|눈물 ?없이 읽기 힘든 명작/, '<mark>$&</mark>')}</p><p class="from"><a href="${source(l.q)}">GenRank.com에서 원문 보기</a> <small>${weekOf(l.week)}</small></p></li>`;
+const ONCE = U.confess[0], RAVED = U.raved.find((l) => l.name === ONCE.name), TEARS = U.raved.find((l) => /눈물 ?없이/.test(l.text)); // 안 읽었다고 밝힌 하나와, 바로 그 작품을 명작이라고 한 AI
+if (!RAVED || !TEARS) throw Error('첫 화면에 옮긴 문장이 없어졌다. 말을 고칠 것');
+const about = (l) => quote(l).replace('</b>', `</b> <small>「${esc(l.name)}」</small>`);
+const once = () => `<section class="unseen"><h2>“저는 직접 읽어보지 않았습니다” 답 ${U.answers.toLocaleString()}편에서 딱 한 번 나온 말</h2>
+<p>작품, 게임, 여행지를 묻고 받은 답을 다 뒤졌어요. AI가 “명작입니다” 하고 잘라 말한 작품만 <b>${U.rave}편</b>인데, 직접 봤다는 말은 <b>${U.did}번</b>, 안 봤다는 말은 「${esc(ONCE.name)}」${josa(ONCE.name, '을', '를')} 권하던 ${esc(D.ai[ONCE.ai])}의 <b>한 번</b>이에요. ${esc(D.ai[RAVED.ai])}는 같은 작품을 읽었다는 말 없이 명작이라고 했어요. 묻기 전에는 잘 안 나오는 말이라, 이 도구는 되묻게 해요.</p>
+<ul class="quotes">${[ONCE, RAVED, TEARS].map(about).join('')}</ul>
+<p class="note">${span(U.from, U.week)} 답에서 셌어요. <a href="how/#unseen">명작이라고 한 ${U.rave}편과 걸러 읽은 문장, 원문 모두 보기</a></p></section>
+`;
 function found() {
   const t = titles.find((x) => x.name === DEMO.name), six = chorus(judge(DEMO.chorus, rules(t)), view(t));
   return `<section class="unseen"><h2>안 본 AI끼리는 같은 말을 해요</h2>
 <p>「${esc(DEMO.name)}」${josa(DEMO.name, '을', '를')} 물으면 여섯 AI가 다 “${esc(six.word.word)}” 얘기를 꺼내요. 같은 이름을 두고는 AI 하나가 쓴 말의 <b>${M.same.toFixed(1)}%</b>를 나머지 AI도 썼고, 다른 이름을 두고는 <b>${M.other.toFixed(1)}%</b>만 겹쳤어요. 그래서 겹치는 말은 안 봐도 할 수 있는 말로 쳐요.</p>${choir(six, '')}
-<h3>그런데 안 봤다고 밝힌 AI는 하나도 없었어요</h3>
-<p>작품, 게임, 여행지를 묻고 받은 답 ${U.answers.toLocaleString()}편을 다 뒤졌는데, “직접 보지는 않았다”는 말이 <b>${U.told}번</b> 나왔어요. 오히려 제 취향이라거나 “저는”이라며 골라 준 답이 ${U.mine}편이에요.</p>
-<ul class="quotes">${SAID.map(quote).join('')}</ul>
-<p class="note">${span(U.from, U.week)} 답에서 셌어요. <a href="how/#unseen">걸러 읽은 문장과 원문 모두 보기</a></p></section>
+<p class="note">AI 이름을 누르면 GenRank.com 원문이 열려요. 두 숫자는 ${day(M.week)} 주 답 ${M.lines.toLocaleString()}줄로 쟀어요. <a href="how/#same">어떻게 쟀나 보기</a></p></section>
 `;
 }
 // 요즘 많이 찾아본 것: 한국어 위키백과 조회수(scripts/wiki.mjs --views)
 const looked = () => { const list = Object.entries(W.views?.count ?? {}).map(([id, n]) => [titles.find((t) => t.id === id), n]).filter(([t]) => t && t.kind !== '곳' && rich(t)).slice(0, 5); return list.length < 5 ? '' : `<section class="looked"><h2>요즘 많이 찾아본 작품, 친구는 정말 봤을까요?</h2><p>${day(W.views.from)}부터 ${weekday(W.views.to)}까지 한국어 위키백과에서 많이 읽힌 작품이에요. 이름을 누르면 친구에게 보낼 물음이 나와요.</p>
 <ol>${list.map(([t, n]) => `<li>${link(t, '', '#send')} <small><a href="${wikiOf(t.id)}">${n.toLocaleString()}번 읽힘</a></small></li>`).join('')}</ol><p class="note">하루에 많이 읽힌 글 1,000개 안에 든 날만 더했어요. 평일마다 새로 받아요.</p></section>
 `; };
+// 오늘의 한 줄: 안 본 AI 넷 이상이 다 꺼낸 말 하나를 빼고 말해 보기. 짝은 손으로 골랐고(data/home.json의 "오늘"), 지금 자료에서도 넷 이상이 말한 짝만 싣는다. 날짜로 하나를 고르는 일은 화면이 한다(web/app.js)
+const DAYS = Object.entries(TODAY).flatMap(([name, word]) => { const t = titles.find((x) => x.name === name), six = t && chorus(judge(word, rules(t)), view(t)); return six ? [[t.id, name, word, six.lines.map((l) => [l[0], l[2], l[3]]), SAY[t.kind][0]]] : []; });
+if (DAYS.length < 14) throw Error(`오늘의 한 줄이 ${DAYS.length}개뿐이다. data/home.json의 짝을 더 고를 것`);
+const today = ([id, name, word, lines, verb]) => `<div class="today" id="today"><p class="who">친구가 없어도, 오늘의 한 줄</p>
+<p class="say mid">「<span class="name">${esc(name)}</span>」, <span class="gone">${esc(word)}</span> 빼고 말하면?</p>
+<p class="tell">안 ${verb} AI ${HANGUL[lines.length]}이 똑같이 한 말이에요. <span class="from">${lines.map(([ai, q, week]) => `<a href="${source(q)}">${esc(D.ai[ai])}</a>`).join(', ')} <small>${weeksOf(lines.map(([, , w]) => [0, 0, 0, w]), false)}</small></span></p>
+<p><a class="btn sub" href="t/${encodeURIComponent(id)}/#today=${pack(word)}">한 줄 써 보기</a></p></div>
+<script type="application/json" id="days" data-ai="${D.ai.join('|')}">${JSON.stringify(DAYS).replace(/</g, '\\u003c')}</script>`;
+const pack = (s) => Buffer.from(s + '\u0003', 'utf16le').toString('base64url'); // 화면 코드의 wrap과 같은 꼴
 function homePage() {
   const t = titles.find((x) => x.name === DEMO.name), known = new Map(titles.map((x) => [x.name, x])), same = picked(t, DEMO.same, (v) => /써 준 줄/.test(v.big)), own = picked(t, DEMO.own, (v) => v.sure && /^“/.test(v.big));
   const front = (k) => [...new Set([...(HOME[k] || []).map((n) => known.get(n)).filter(Boolean), ...[...by[k]].sort((a, b) => b.n - a.n)])].filter(rich).slice(0, { 영화: 5, 드라마: 4, 곳: 4 }[k] ?? 2); // 첫 화면에는 스무 개 남짓만. 나머지는 전부 보기에
@@ -278,12 +291,13 @@ ${bar('', false)}
 <p class="tell">단톡방에 “나 그거 봤어”가 뜨면 그 말을 그대로 넣어 보세요. 남은 말을 보고 진짜 봤는지는 내가 정해요.</p>
 <form class="try" id="try" data-line="${esc(DEMO.first)}"><textarea class="box" rows="2" aria-label="친구가 한 말" placeholder="${esc(DEMO.name)} ${esc(DEMO.first)}"></textarea><p class="from" role="status" hidden></p>
 <div class="acts" id="acts"><button class="btn">지워 보기</button><button type="button" class="btn sub" data-pick>링크로 물어보기</button></div></form>
+${today(DAYS[0])}
 <div class="pair">${card(`「${esc(DEMO.name)}」 봤다는 친구 1 <small>예문</small>`, same, 400, near ? `<p class="line">${esc(D.ai[near.ai])}: ${marked(near.lines[0][1], (k) => near.keys.has(k))}</p><p class="from"><a href="${source(near.lines[0][2])}">GenRank.com에서 원문 보기</a> <small>${weekOf(near.lines[0][3])}</small></p>` : '')}
 ${card(`「${esc(DEMO.name)}」 봤다는 친구 2 <small>예문</small>`, own, 1100, '<p class="key">줄 그은 말은 안 본 AI가 한 말, 흐린 말은 찾아보면 나오거나 흔한 말</p>')}</div>
-<p class="later">인정한 한 줄은 이 브라우저에 모아 두고, 매주 새 답이 오면 아직 남는 말인지 다시 맞춰 봐요.</p>
+<p class="later">오늘의 한 줄과 인정한 한 줄은 이 브라우저에 모아 두고, 매주 새 답이 오면 아직 남는 말인지 다시 맞춰 봐요.</p>
 </div>
 <section id="kept" hidden><h2>모아 둔 한 줄</h2><p>이 브라우저에만 100개까지 저장돼요.</p><ul></ul></section>
-${weekly()}${found()}${looked()}<section><h2>무엇을 물어볼까요?</h2>
+${once()}${weekly()}${found()}${looked()}<section><h2>무엇을 물어볼까요?</h2>
 <ul class="more">${KINDS.filter((k) => by[k]).flatMap(front).map((x) => `<li>${link(x, '', '#send')}</li>`).join('')}</ul>
 <p class="all"><a class="btn sub" href="all/">${TOTAL}개 전부 보기</a></p></section>
 </main>
@@ -344,7 +358,7 @@ ${bar('../', false)}
 <p>「${EXTRA[0]?.name}」처럼 널리 알려졌는데 모아 둔 답에 아직 이야기가 없는 ${EXTRA.length}개는 유명한 말과 이름을 Claude에게 물어 두었어요. AI가 두루 붙이는 말에만 줄을 긋고, 유명한 말과 이름은 흐리게만 해요. AI가 말하기 시작하면 그 말도 저절로 지워져요.</p>
 <h2>남은 말이 진짜라는 뜻은 아니에요</h2>
 <p>똑같이 말한 AI가 없다는 뜻일 뿐이에요. AI가 안 한 말이면 지어낸 말도 남아요. 「살인의 추억」에 “감자 캐는 장면”이라고 지어 써도 안 지워져요. 덜 알려진 줄거리도 AI가 말한 적이 없으면 남아요. 그래서 이 도구는 판정하지 않고, 물어본 사람이 정해요.</p>
-<h2>안 본 쪽은 정말 같은 말을 할까요?</h2>
+<h2 id="same">안 본 쪽은 정말 같은 말을 할까요?</h2>
 <p>AI 하나를 ‘안 본 사람’으로 놓고 재 봤어요. 그 AI가 쓴 문장을, 그 AI의 답은 빼고 나머지 AI가 ${M.weeks > 1 ? `${M.weeks}주 동안 ` : ''}한 말로만 지웠어요. 이름 ${M.names.toLocaleString()}개를 두고 쓴 ${M.lines.toLocaleString()}줄, 세는 말 ${M.words.toLocaleString()}개예요.</p>
 <table><thead><tr><th>무엇으로 지웠나</th><th>지워진 말</th></tr></thead><tbody>
 ${row('같은 이름을 두고 나머지 AI가 한 말', M.same)}
@@ -353,10 +367,14 @@ ${row('이 도구처럼 다섯 가지를 다 썼을 때', M.rule)}
 </tbody></table>
 <p>같은 이름의 말로 지울 때가 다른 이름의 말로 지울 때의 ${(M.same / M.other).toFixed(0)}배쯤이에요. 안 본 쪽끼리는 같은 이름을 두고 겹치는 말을 많이 한다는 뜻이에요. 그래도 AI가 쓴 말 가운데 ${(100 - M.rule).toFixed(0)}%는 안 지워지니, 남았다고 본 것은 아니에요.</p>
 <p class="note">${day(M.week)} 주 답으로 잰 값이에요. 다른 이름은 같은 묶음에서 ${M.others}개씩 골라 평균을 냈고, 세는 말이 ${M.minWords}개는 되는 줄만 썼어요.</p>
-<h2 id="unseen">안 봤다고 밝힌 AI는 정말 없었나요?</h2>
-<p>${span(U.from, U.week)} 작품, 게임, 여행지를 묻는 질문 ${U.questions}개에 AI 여섯이 한 답 ${U.answers.toLocaleString()}편, 문장 ${U.lines.toLocaleString()}개를 뒤졌어요. “직접 보지는 않았다”, “가 본 적은 없다”, “AI라서 볼 수 없다” 같은 말투를 넓게 걸러 나온 문장 ${U.caught}개를 하나씩 읽었는데, 모두 줄거리 이야기거나 아직 나오지 않은 작품 이야기였어요. 자료를 확인하지 못했다거나 기억에 기대 답한다고 밝힌 답은 있어요.</p>
-<p>거꾸로 “제 취향으로”, “저는 이걸 추천할게요”처럼 사람이 고르듯 말한 답은 ${U.mine}편이었어요. ${D.ai.map((n, i) => [n, U.by[i]]).filter((x) => x[1]).map(([n, c]) => `${n} ${c}편`).join(', ')}이에요. 물음이 “추천해 줘”라 굳이 밝히지 않았을 수도 있어요.</p>
-<details><summary>걸러 읽은 문장 ${U.read.length}개</summary><ul class="quotes">${U.read.map(quote).join('')}</ul></details>
+<h2 id="unseen">안 봤다고 밝힌 답은 정말 하나뿐인가요?</h2>
+<p>웹에 실은 작품과 게임 ${U.works.toLocaleString()}개 가운데 AI가 “명작입니다”, “명작으로 꼽힙니다”처럼 잘라 말한 것이 ${U.rave}개예요. “고전 명작부터 최근작까지”처럼 어느 작품을 이르는지 흐린 말은 안 세어서, 실제로는 더 많아요.</p>
+<p>${span(U.from, U.week)} 작품, 게임, 여행지를 묻는 질문 ${U.questions}개에 AI 여섯이 한 답 ${U.answers.toLocaleString()}편, 문장 ${U.lines.toLocaleString()}개를 두 번 뒤졌어요. “직접 봤다”, “다녀왔다”, “울었어요”처럼 겪었다는 말투로 ${U.seen}개가 걸려 모두 읽었는데, 글 제목이나 이용자 후기를 옮긴 것, 다른 매체의 평을 전한 것뿐이었어요. “골라 봤어요”의 “봤”은 해 보았다는 뜻이라 뺐어요.</p>
+<p>거꾸로 “직접 보지는 않았다”, “가 본 적은 없다”, “AI라서 볼 수 없다” 같은 말투를 넓게 걸러 나온 문장은 ${U.caught}개였어요. 하나씩 읽어 보니 ${U.caught - U.told}개는 줄거리 이야기거나 아직 볼 수 없는 작품 이야기였고, 정말 안 봤다고 밝힌 것은 ${day(ONCE.week)} 주에 무협 웹소설을 권하던 ${esc(D.ai[ONCE.ai])}의 “${esc(ONCE.text)}” <b>하나</b>였어요. 자료를 확인하지 못했다거나 기억에 기대 답한다고 밝힌 답은 더 있어요.</p>
+<p>그런데 “제 취향으로”, “저는 이걸 추천할게요”처럼 사람이 고르듯 말한 답은 ${U.mine}편이었어요. ${D.ai.map((n, i) => [n, U.by[i]]).filter((x) => x[1]).map(([n, c]) => `${n} ${c}편`).join(', ')}이에요. 물음이 “추천해 줘”라 굳이 밝히지 않았을 수도 있어요.</p>
+<details><summary>명작이라고 부른 ${U.rave}편과 원문</summary><ul class="raved">${U.raved.map((l) => `<li><a href="../t/${encodeURIComponent(l.id)}/">${esc(l.name)}</a> <small><a href="${source(l.q)}">${esc(D.ai[l.ai])}, ${weekOf(l.week)}</a></small></li>`).join('')}</ul></details>
+<details><summary>봤다는 말투로 걸러 읽은 문장 ${U.eyed.length}개</summary><ul class="quotes">${U.eyed.map(quote).join('')}</ul></details>
+<details><summary>안 봤다는 말투로 걸러 읽은 문장 ${U.read.length}개</summary><ul class="quotes">${U.read.map(quote).join('')}</ul></details>
 <details><summary>사람이 고르듯 말한 문장 ${U.say.length}개</summary><ul class="quotes">${U.say.map(quote).join('')}</ul></details>
 <h2 id="never">안 본 AI가 거의 안 하는 말은 무엇인가요?</h2>
 <p>지루하다는 말이에요. ${period} 동안 AI 여섯이 이름 ${N.names.toLocaleString()}개를 두고 쓴 문장 ${N.sentences.toLocaleString()}개에서 “지루”, “따분”, “실망”, “노잼”, “재미없다”, “졸리다”, “별로였다”, “돈이 아깝다”를 찾았어요. 이런 말이 든 문장은 ${N.hits}개였고, 모두 읽어 봤어요.</p>

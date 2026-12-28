@@ -1,6 +1,7 @@
 // 화면. 쓴 글은 주소의 # 뒤에만 담긴다(# 뒤는 서버로 가지 않는다).
 //   #send           내가 물어본다 → 링크 보내기
 //   #ask=번호       친구가 물어봤다 → 한 줄 쓰기. 번호는 같은 물음에 온 줄끼리 모으려고 &q=번호로 따라다닌다
+//   #today=말       오늘의 한 줄. 안 본 AI가 다 한 그 말을 빼고 혼자 써 본다
 //   #a=글           친구가 쓴 한 줄 → 인정 / 글쎄
 //   #y=글  #n=글    인정받음 / 다시 쓰기(&w=더 듣고 싶은 말)
 //   #paste          친구가 이미 한 말을 붙여 넣기 → 바로 인정 / 글쎄
@@ -9,7 +10,7 @@
 //   &v=주&g=표      그 링크를 보낼 때 어느 주 답으로 무엇이 지워졌었나
 //   /any/#t=이름&k=종류&…   목록에 없는 이름
 import { judge, withWiki, flat, talkOf, callsOf, namesIn, counted, isGone, isStay, stays, tokens, root, glue, byAI, minds, verdict, reasonOf, goneIn, knit, iga, neun, hits, around, headOf, weekOf, weeksOf, HANGUL } from './match.js';
-import { SLOW, LOST, STALE, LIST_WAIT, LIST_LOST, EMPTY, NO_NAME, CUT, CUT_NAME, LOCKED, NO_PICTURE } from './notice.js';
+import { attempt, get, SLOW, LOST, STALE, LIST_WAIT, LIST_LOST, EMPTY, NO_NAME, CUT, CUT_NAME, LOCKED, NO_PICTURE } from './notice.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -54,7 +55,6 @@ if (free) h1.textContent = document.title = `${NAME}, 진짜 ${DID}?`;
 
 // ── 지울 말 ──
 const source = (q) => 'https://www.genrank.com/ko-kr/q/' + encodeURIComponent(q);
-const get = (url) => fetch(url, { signal: AbortSignal.timeout(10e3) }).then((r) => { if (!r.ok) throw Error(r.status); return r.json(); });
 let shared = null; // 모든 이름이 같이 쓰는 말
 async function wordsFor(name, own) {
   shared ??= get(BASE + 'usual.json').then((all) => { for (const g in all.plain) all.plain[g] = new Set(all.plain[g].split(' ').map(root)); return all; });
@@ -108,9 +108,8 @@ const struck = (t, text, words) => pieces(glue(text), words).map(([s, w, own]) =
 const tap = (node, act) => { node.onclick = act; node.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(e); } }; };
 
 let turn = 0;
-async function patient(tellSlow) { const late = setTimeout(tellSlow, 3000); try { return await load(); } finally { clearTimeout(late); } } // 3초가 넘으면 기다려 달라고 말한다
 async function erase(row) { const text = lineOf(row); // 글을 크게 놓고 지울 말을 차례로 흐린다. 글부터 놓아서, 지울 말을 못 받아도 글은 보인다
-  const me = ++turn, p = put(line(text)); $('#foil').hidden = true; document.documentElement.classList.remove('told'); flip(false); let t; try { t = await patient(() => { if (me === turn) say(...SLOW); }); } catch (e) { if (me === turn) throw e; } if (me !== turn) return null;
+  const me = ++turn, p = put(line(text)); $('#foil').hidden = true; document.documentElement.classList.remove('told'); flip(false); const t = await attempt(load, { slow: () => { if (me === turn) say(...SLOW); }, lost: () => { if (me === turn) throw Error('lost'); } }); if (me !== turn) return null; // 못 받으면 부른 쪽의 fail이 받는다
   const list = check(t, text), step = Math.min(150, 1200 / Math.max(1, counted(list).filter(isGone).length)); let n = 0; // 말이 많아도 1.6초 안에 다 지운다
   p.replaceChildren(...pieces(glue(text), list).map(([s, w, own]) => {
     if (w && isStay(w)) return el('span', { className: 'stay', textContent: s });
@@ -238,11 +237,11 @@ const print = (line) => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of NA
 const isMine = (line) => sent().includes(print(line)), wrote = (line) => { if (!isMine(line)) try { localStorage.setItem(SENT, JSON.stringify([print(line), ...sent()].slice(0, MAX_KEPT))); } catch {} };
 const store = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX_KEPT))); return true; } catch { return false; } }; // 저장이 막힌 브라우저면 false
 const same = (x, name, line) => x.name === name && x.line === line; // 모아 둔 줄(line)도 "별명\n쓴 글" 꼴이다
-const has = (line) => kept().some((x) => same(x, NAME, line));
+const has = (line) => kept().some((x) => same(x, NAME, line)), took = (line) => kept().some((x) => same(x, NAME, line) && x.mine === true); // mine: true 친구가 인정한 내 줄 · 'me' 오늘의 한 줄로 혼자 쓴 내 줄 · false 내가 인정한 친구 줄
 function keep(line, left, mine, week = T.week) {
-  if (has(line)) return true;
+  if (has(line) && (took(line) || mine !== true)) return true;
   const row = { name: NAME, line, left, mine, week, ...(free ? { k: free.k } : { id: body.id }) };
-  return store([row, ...kept()]);
+  return store([row, ...kept().filter((x) => !(x.name === NAME && (x.mine === 'me' && mine === 'me' || x.line === line)))]); // 혼자 쓴 줄은 이름마다 마지막 것 하나만 둔다
 }
 let shelving = 0;
 async function shelf() { // 첫 화면: 인정한 한 줄이 이번 주 답에도 남아 있는지 다시 맞춰 본다
@@ -252,7 +251,7 @@ async function shelf() { // 첫 화면: 인정한 한 줄이 이번 주 답에�
     drop.onclick = () => { if (store(kept().filter((y) => !same(y, x.name, x.line)))) shelf(); else drop.textContent = '저장이 막혀 빼지 못했어요'; };
     const href = `${x.id ? `${BASE}t/${encodeURIComponent(x.id)}/#` : `${BASE}any/#t=${wrap(x.name)}&k=${x.k}&`}a=${wrap(x.line)}${was}`, open = el('a', { href, textContent: '누가 한 말인지 보기' });
     const again = news && el('button', { type: 'button', textContent: '친구에게 보내기' }); if (again) again.onclick = () => pass(again, new URL(href, location.href).href, `${x.name}, ${x.mine ? '내' : '네'} 한 줄에서 ${news}`); // 새로 지워진 말이 있으면 다시 이야깃거리가 된다
-    return el('li', {}, el('b', { textContent: `${x.name}, ${x.mine ? '인정받은' : nickOf(x.line) ? `인정한 ${nickOf(x.line)}의` : '인정한'} 한 줄` }), p, el('small', { textContent: note }), el('div', {}, ...(again ? [again] : []), open, drop));
+    return el('li', {}, el('b', { textContent: `${x.name}, ${x.mine === 'me' ? '내가 쓴' : x.mine ? '인정받은' : nickOf(x.line) ? `인정한 ${nickOf(x.line)}의` : '인정한'} 한 줄` }), p, el('small', { textContent: note }), el('div', {}, ...(again ? [again] : []), open, drop));
   };
   const bare = (x) => el('p', { className: 'line', textContent: lineOf(x.line) }), mine = ++shelving; $('ul', box).replaceChildren(...list.map((x) => card(x, bare(x), '이번 주 답에 다시 맞춰 보는 중이에요.'))); box.hidden = false; // 자료를 기다리지 않고 모아 둔 줄부터 보인다
   const rows = await Promise.all(list.map(async (x) => {
@@ -282,6 +281,7 @@ function send() { // 내가 묻는다
 
 // 단톡방에서는 앞사람 줄 아래에 이어 쓴다. 앞사람들 줄도 # 뒤에 같이 담겨서, 마지막 링크 하나로 다 보인다
 const MAX_CHAIN = 6;
+let alone = ''; // 오늘의 한 줄에서 빼고 쓸 말
 let earlier = [...new Set((part.get('m') || '').split('.').map(unwrap).filter(Boolean))].slice(0, MAX_CHAIN);
 const QID = (part.get('ask') || part.get('q') || '').replace(/[^a-z0-9]/g, '').slice(0, 8), only1 = (q) => (q ? '&q=' + q : ''), chain = () => only1(QID) + (earlier.length ? '&m=' + earlier.map(wrap).join('.') : '');
 // 같은 물음에 친구 둘이 따로 답하면 링크가 둘로 갈라진다. 이 브라우저에서 열어 본 줄을 물음마다 기억해 두었다가 한 링크로 모아 보낸다. 물음 번호가 없는 줄은 어느 단톡방 것인지 몰라 모으지 않는다
@@ -314,7 +314,7 @@ function form(value, hint, label, nick, go) { // 글 한 칸(과 별명 칸). go
   const send = async () => {
     const s = box.value.replace(/\s+/g, ' ').trim(); if (!s || [...s].length > MOST || busy) return;
     const b = $('.btn', acts), was = b.textContent; busy = b.disabled = box.readOnly = true; b.textContent = '지우는 중이에요';
-    const t = await patient(() => { if (box.isConnected) say(...SLOW); }).catch(() => null); busy = box.readOnly = false; if (!box.isConnected) return; b.textContent = was; draw(); if (!t) { say(...LOST); return; } // 쓴 글은 그대로 두고, 같은 단추로 다시 해 본다
+    const here = (words) => () => { if (box.isConnected) say(...words); }, t = await attempt(load, { slow: here(SLOW), lost: here(LOST) }); busy = box.readOnly = false; if (!box.isConnected) return; b.textContent = was; draw(); if (!t) return; // 쓴 글은 그대로 두고, 같은 단추로 다시 해 본다
     if (thin(t, s)) { say(`아직 ${NAME} 이야기가 없어요.`, `${WHEN} 어땠는지 조금만 더 적어 보세요.`); box.focus(); return; }
     go(rowOf(by?.value.replace(/\s+/g, ' ').trim() || '', s));
   };
@@ -323,14 +323,15 @@ function form(value, hint, label, nick, go) { // 글 한 칸(과 별명 칸). go
 }
 function write(first = '') { // 한 줄 쓰기. first: 고쳐 쓸 줄
   turn++; $('#foil').hidden = true; flip(false); h1.textContent = TITLE; const guest = asked || earlier.length > 0; // 친구들 사이에서 쓴다. 다 쓸 때까지 AI가 한 말을 감춘다
-  if (guest && !first) document.documentElement.classList.add('asked');
+  if ((guest || alone) && !first) document.documentElement.classList.add('asked');
   const { box, draw, send } = form(lineOf(first), `${WHEN} 어땠어?`, '내가 쓰는 한 줄', guest ? nickOf(first) || lastNick() : null, (row) => { if (guest) try { localStorage.setItem(KEY + '-by', nickOf(row)); } catch {} mine(row); });
   if (first) say('한 줄을 고쳐 써 보세요.', '나만 아는 얘기를 적어 보세요.');
   else if (asked) say('친구가 물어봤어요.', `${WHEN} 어땠는지 한 줄로 써 보세요. ${rule0()} 나만 아는 얘기를 적어 보세요.`);
+  else if (alone) say(`“${alone}” 빼고 한 줄 써 보세요.`, `안 ${VERB} AI 넷 이상이 똑같이 한 말이에요. ${WHEN} 어땠는지, 나만 아는 얘기를 적어 보세요.`);
   else if (guest) say('앞사람 줄에 이어서 써요.', `${WHEN} 어땠는지 한 줄로 써 보세요. ${rule0()} 나만 아는 얘기를 적어 보세요.`);
   else say('', `“나 ${DID === '가 봤어' ? '거기' : '그거'} ${DID}” 하는 친구에게 물어보거나, 먼저 한 줄 써 보세요. ${rule0()}`);
-  others(''); buttons(['지워 보기', send], ...(guest || first ? [] : [['친구에게 물어보기', ask, true], ['친구 말 붙여 넣기', () => paste(), 'thin']]));
-  draw(); if (asked || first) box.focus({ preventScroll: true });
+  others(''); buttons(['지워 보기', send], ...(guest || first || alone ? [] : [['친구에게 물어보기', ask, true], ['친구 말 붙여 넣기', () => paste(), 'thin']]));
+  draw(); if (asked || first || alone) box.focus({ preventScroll: true });
 }
 function paste() { // 친구가 단톡방에 이미 쓴 말을 붙여 넣는다. 답을 기다리지 않아도 바로 인정하거나 되물을 수 있다
   turn++; $('#foil').hidden = true; flip(false); h1.textContent = TITLE;
@@ -346,12 +347,13 @@ async function mine(s) { // 내가 쓴 글이 지워진 뒤
   const r = await erase(s).catch(() => fail(['다시 해 보기', () => mine(s)], ['고쳐 쓰기', () => write(s), true])); if (!r) return;
   wrote(s); history.replaceState(null, '', '#' + (free ? `t=${wrap(NAME)}&k=${free.k}&` : '') + 'a=' + wrap(s) + mark(r) + chain()); // 새로고침해도 내 줄이 남아 있게
   document.documentElement.classList.remove('asked');
-  reveal(r, !r.all ? EMPTY(WHEN) : (({ doubt, blank, never }) => never ? '' : doubt ? '나만 아는 얘기를 하나 더 적어 보세요.' : blank ? `${ABOUT()} 얘기인 줄 친구가 알 수 있게, 뭐가 기억나는지도 적어 보세요.` : '')(tellOf(T, r.list)), true);
+  const put1 = alone && r.left.length && !tellOf(T, r.list).never && keep(s, r.left, 'me') ? ' 첫 화면에 모아 뒀어요. 매주 새 답이 오면 이 말이 아직 남는지 다시 맞춰 봐요.' : '';
+  reveal(r, !r.all ? EMPTY(WHEN) : (({ doubt, blank, never }) => never ? '' : doubt ? '나만 아는 얘기를 하나 더 적어 보세요.' : blank ? `${ABOUT()} 얘기인 줄 친구가 알 수 있게, 뭐가 기억나는지도 적어 보세요.` : '')(tellOf(T, r.list)) + put1, true);
   buttons([asked ? '친구에게 보내기' : '친구에게 보여 주기', (b) => sendMine(b, r)], ['고쳐 쓰기', () => write(s), true], ['그림으로 저장', (b) => save(b, r), 'thin']);
 }
 
 async function theirs(s) { // 친구가 쓴 글을 물어본 사람이 본다
-  if (isMine(s) && has(s)) { answer(s, true); return; } // 첫 화면에 모아 둔, 인정받은 내 줄
+  if (isMine(s) && took(s)) { answer(s, true); return; } // 첫 화면에 모아 둔, 인정받은 내 줄
   h1.textContent = `${NAME}, ${byWho(s)} 쓴 한\u00A0줄`; say('지우는 중이에요.'); buttons(); others(s); if (!isMine(s)) remember(s);
   const r = await erase(s).catch(() => fail(['다시 해 보기', () => theirs(s)])); if (!r) return;
   if (isMine(s)) { // 내가 써서 보낸 줄이다. 인정은 친구가 한다
@@ -386,7 +388,7 @@ async function answer(s, ok) { // 인정 / 글쎄를 받았다
   h1.textContent = ok ? `${NAME}, 인정받았어요` : `${NAME}, 친구가 더 물어봐요`; say('지우는 중이에요.'); buttons(); others(s);
   const r = await erase(s).catch(() => fail(['다시 해 보기', () => answer(s, ok)])); if (!r) return;
   if (ok && !isMine(s)) { h1.textContent = `${NAME}, 인정받은 한 줄`; say('친구가 인정한 줄이에요.', '내가 쓴 줄이면 눌러 주세요. 첫 화면에 모아 두고, 이번엔 내가 물어볼 차례예요.'); buttons(['내가 쓴 줄이에요', () => { wrote(s); answer(s, true); }], ['나도 써 보기', () => write(), true]); }
-  else if (ok) { const old = has(s), was = before(r), saved = keep(s, was?.left ?? r.left, true, was?.week); say('친구가 인정했어요.', (saved ? '' : LOCKED) + '이번엔 내가 물어볼 차례예요.'); buttons(['다른 걸로 되묻기', () => pick()], ['같은 걸로 되묻기', ask, true], ['그림으로 저장', (b) => save(b, r, '인정'), 'thin']); flip(!old); }
+  else if (ok) { const old = took(s), was = before(r), saved = keep(s, was?.left ?? r.left, true, was?.week); say('친구가 인정했어요.', (saved ? '' : LOCKED) + '이번엔 내가 물어볼 차례예요.'); buttons(['다른 걸로 되묻기', () => pick()], ['같은 걸로 되묻기', ask, true], ['그림으로 저장', (b) => save(b, r, '인정'), 'thin']); flip(!old); }
   else if (tellOf(T, r.list).never) { h1.textContent = `${NAME}, 친구가 ${JOIN[1]}`; say(`“${JOIN[0]}” 하고 물어봤어요.`, `${{ 본: '보고', 읽은: '읽고', '해 본': '해 보고', '가 본': '가 보고' }[VERB] ?? '보고'} 나서 한 줄 써 보세요. 이 링크를 다시 열면 돼요.`); buttons(['다시 쓰기', again], ['친구에게 되묻기', ask, true]); }
   else { const w = open(part.get('w')), blank = tellOf(T, r.list).blank; say(w ? `“${w}” 이야기를 더 듣고 싶대요.` : `“${nextOf(s, blank)}” 하고 물어봤어요.`, w || blank || sour(s) ? '나만 아는 얘기를 하나 더 적어 보세요.' : `없었으면 제일 좋았던 ${OBJ} 적어도 돼요.`); buttons(['다시 쓰기', again]); }
 }
@@ -402,7 +404,7 @@ async function pick(said = '', guess = []) { // said: 첫 화면에 적은 친�
   const note = (text) => el('li', { className: 'note', textContent: text });
   if (!names) {
     ul.replaceChildren(note(LIST_WAIT));
-    try { await listOf(); } catch { ul.replaceChildren(note(LIST_LOST)); return; }
+    if (!await attempt(listOf, { slow() {}, lost: () => ul.replaceChildren(note(LIST_LOST)) })) return;
   }
   const row = ([id, name, kind]) => el('li', {}, el('a', { href: to(id, name, { 책: 'r', 만화: 'r', 게임: 'p', 곳: 'g' }[kind] ?? 's') }, name, el('small', { textContent: kind === '곳' ? '여행지' : kind })));
   const missing = (name, more) => [note(more ? `찾는 이름이 여기 없으면 “${name}” 그대로 물어볼 수 있어요. 친구가 어쨌대요?` : NO_NAME(name, (name.at(-1).charCodeAt(0) - 0xac00) % 28 > 0 ? '은' : '는')),
@@ -428,22 +430,31 @@ if ($('#try')) {
     if (s && !unwrap(wrap(row))) { tell('글자가 없어요. 친구가 쓴 말을 넣어 주세요.'); return; }
     if (!s) { go(body.id, 'a=' + wrap($('#try').dataset.line)); return; } // 빈칸으로 누르면 예문을 지워 보인다
     if ([...s].length > MOST) { tell(`${MOST}자까지 맞춰 볼 수 있어요. 지금 ${[...s].length}자니까 보고 싶은 부분만 남겨 주세요.`); return; }
-    const late = setTimeout(() => tell(SLOW.join(' ')), 3000); try { await listOf(); } catch { tell(LIST_LOST); return; } finally { clearTimeout(late); } note.hidden = true;
+    if (!await attempt(listOf, { slow: () => tell(SLOW.join(' ')), lost: () => tell(LIST_LOST) })) return; note.hidden = true;
     const { sure, maybe } = namesIn(s, names), t = sure ?? talk?.all.slice().reverse().map((x) => namesIn(x, names).sure).find(Boolean); if (!t) { pick(row, maybe); return; } // 친구 말에 이름이 없으면 앞에서 오간 말에서 찾는다
     const rest = tokens(s).filter((x) => !x.link && !callsOf(t).some((n) => n.includes(flat(x.key)))); go(t[0], rest.length ? 'a=' + wrap(row) : 'send'); // “기생충 봤어”뿐이면 지울 말이 없으니 링크로 묻는다
   };
 }
 document.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => pick(); });
-document.querySelectorAll('[data-word]').forEach((b) => tap(b, (e) => { if (e?.ctrlKey || e?.metaKey) return; e?.preventDefault(); patient(() => sorry(SLOW)).then(() => why({ key: b.dataset.word, word: b.textContent }), () => sorry()); }));
+document.querySelectorAll('[data-word]').forEach((b) => tap(b, (e) => { if (e?.ctrlKey || e?.metaKey) return; e?.preventDefault(); attempt(load, { slow: () => sorry(SLOW), lost: () => sorry() }).then((t) => { if (t) why({ key: b.dataset.word, word: b.textContent }); }); }));
 document.querySelectorAll('dialog').forEach((d) => { d.onclick = (e) => { if (e.target === d || e.target.matches('.x')) d.close(); }; });
+
+// ── 오늘의 한 줄 ── 한국 날짜로 하나씩 돌아간다. 빌드가 첫 짝을 그려 두고, 여기서 오늘 것으로 바꿔 쓴다
+function daily() {
+  const box = $('#today'), all = JSON.parse($('#days').textContent), [id, name, word, lines, verb] = all[Math.floor((Date.now() + 324e5) / 864e5) % all.length], go = $('.btn', box), old = kept().some((x) => x.id === id && x.mine);
+  $('.name', box).textContent = name; $('.gone', box).textContent = word; go.href = `t/${encodeURIComponent(id)}/#today=${wrap(word)}`;
+  $('.tell', box).replaceChildren(old ? '오늘 것은 썼어요. 내일은 다른 작품이 나와요.' : `안 ${verb} AI ${HANGUL[lines.length]}이 똑같이 한 말이에요. `, ...(old ? [] : [el('span', { className: 'from' }, ...lines.flatMap(([ai, q], i) => [i ? ', ' : '', el('a', { href: source(q), textContent: $('#days').dataset.ai.split('|')[ai] })]), ' ', el('small', { textContent: weeksOf(lines.map(([, , w]) => [0, 0, 0, w]), false) }))]));
+  if (old) go.textContent = '다시 써 보기';
+}
 
 // ── 시작 ──
 function start() {
   if (Date.now() - Date.parse(body.week) > 15 * 864e5) $('footer').prepend(el('p', { textContent: STALE(weekOf(body.week)) })); // 새 답은 한 주에 한 번 온다
   if (LIST) return;
-  if (HOME) { shelf(); return; }
+  if (HOME) { daily(); shelf(); return; }
   for (const k of ['a', 'y', 'n']) { const s = part.has(k) && unwrap(part.get(k)); if (s) { if (k === 'a') theirs(s); else answer(s, k === 'y'); return; } if (part.has(k)) { write(); say(...CUT); return; } }
   if (part.has('send')) { send(); return; }
+  alone = open(part.get('today')).slice(0, 20);
   asked = part.has('ask'); write();
 }
 addEventListener('hashchange', () => { scrollTo(0, 0); location.reload(); });

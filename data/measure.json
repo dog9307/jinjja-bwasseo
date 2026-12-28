@@ -1,13 +1,13 @@
 {
  "week": "2026-12-27",
- "weeks": 4,
- "names": 1182,
- "lines": 7238,
- "words": 49715,
+ "weeks": 5,
+ "names": 1257,
+ "lines": 7349,
+ "words": 50441,
  "minWords": 3,
  "others": 5,
- "same": 53.1,
- "other": 4.6,
- "rule": 67.9,
- "ruleHalf": 73.5
+ "same": 55.7,
+ "other": 5.2,
+ "rule": 69.7,
+ "ruleHalf": 75.7
 }

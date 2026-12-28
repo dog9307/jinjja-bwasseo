@@ -1,7 +1,7 @@
 // 휴대폰 화면을 잰다. → docs/phone.md, docs/screens.png
 // 준비: node scripts/serve.mjs 를 띄우고, playwright-core · Chrome · ffmpeg가 있어야 한다.
 // PLAYWRIGHT_FROM=<playwright-core가 깔린 package.json> node test/phone.mjs [--save]
-// 너비 여섯 × 화면 열하나에서 옆 넘침 · 글자 크기 · 글자와 바탕의 대비 · 단추 크기를 재고, 막히거나 빈 화면 아홉(느림 · 끊김 · 지난 자료 · 없는 이름 · 안 지워진 줄 · 잘린 링크)이 정말 나오는지 본다.
+// 너비 여섯 × 화면 열셋에서 옆 넘침 · 글자 크기 · 글자와 바탕의 대비 · 단추 크기를 재고, 막히거나 빈 화면 아홉(느림 · 끊김 · 지난 자료 · 없는 이름 · 안 지워진 줄 · 잘린 링크)이 정말 나오는지 본다.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
@@ -17,6 +17,7 @@ const doubt = async (p) => { await p.locator('#acts button', { hasText: '글쎄'
 const type = (text) => async (p) => { await p.locator('#try .box').fill(text); await p.locator('#try .btn').first().click(); await p.waitForTimeout(3200); }; // 첫 화면 칸에 바로 써서 지운다
 const SCREENS = { // 이름: [주소, 손짓]
   '첫 화면': [U], '첫 화면에서 지운 결과': [U, type('기생충 봤는데 ' + MANY)], '링크 보내기': [T('기생충') + '#send'], '한 줄 쓰기': [T('기생충') + '#ask'],
+  '오늘의 한 줄 쓰기': [T('미생') + '#today=' + PK('바둑')], '오늘의 한 줄 결과': [T('미생') + '#today=' + PK('바둑'), async (p) => { await p.locator('.stage textarea').fill('옆 팀 과장님이랑 같이 보다가 둘 다 말이 없어짐'); await p.locator('#acts .btn').first().click(); await p.waitForTimeout(2600); }],
   '많이 지워진 결과': [T('기생충') + '#a=' + PK('민지\n' + MANY)], '글쎄, 되묻기': [T('기생충') + '#a=' + PK('민지\n' + MANY), doubt],
   '남은 말이 있는 결과': [T('기생충') + '#a=' + PK('준호\n' + MINE)], '인정받은 화면': [T('기생충') + '#y=' + PK(MINE), async (p) => { await p.locator('#acts button').first().click(); await p.waitForTimeout(2600); }],
   '이름 고르기': [U, async (p) => { await p.locator('[data-pick]').first().click(); await p.waitForTimeout(500); }], '모아 둔 한 줄': [T('기생충') + '#a=' + PK('준호\n' + MINE), async (p) => { await p.locator('#acts button', { hasText: '인정' }).first().click(); await p.waitForTimeout(600); await p.goto(U); await p.waitForTimeout(1500); }], '설명 쪽': [U + 'how/'],
@@ -78,7 +79,7 @@ if (process.argv.includes('--save') && !bad.length) {
 
 \`node test/phone.mjs --save\`가 실제 Chrome에서 재서 쓴 파일입니다(${D.week} 주 자료). 카톡에서 링크로 여는 도구라 휴대폰 화면을 먼저 만들고 컴퓨터 화면을 나중에 맞췄습니다.
 
-![휴대폰 화면 여섯: 첫 화면, 한 줄 쓰기, 많이 지워진 결과, 글쎄 뒤 되묻기, 남은 말이 있는 결과, 인정받은 화면](screens.png)
+![휴대폰 화면 여섯: 첫 화면과 오늘의 한 줄, 한 줄 쓰기, 많이 지워진 결과, 글쎄 뒤 되묻기, 남은 말이 있는 결과, 인정받은 화면](screens.png)
 
 | 화면 | 옆 넘침(너비 여섯) | 가장 작은 글자 | 가장 낮은 대비 | 가장 낮은 단추 |
 |---|---|---|---|---|
@@ -90,7 +91,7 @@ ${Object.entries(rows).map(([n, x]) => { const v = Object.values(x), lo = (k) =>
 
 ## 막혔을 때 나오는 말
 
-같은 스크립트가 응답을 일부러 늦추고 끊어서, 안내가 정말 나오는지 봅니다. 안내하는 문구는 \`web/notice.js\`에 모아 두었습니다.
+같은 스크립트가 응답을 일부러 늦추고 끊어서, 안내가 정말 나오는지 봅니다. 언제 뭐라고 알릴지는 \`web/notice.js\` 한 파일이 맡습니다.
 
 | 일부러 한 일 | 화면에 나온 말 |
 |---|---|

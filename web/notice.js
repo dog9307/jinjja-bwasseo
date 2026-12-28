@@ -1,4 +1,16 @@
-// 막히거나 비었을 때 화면에 나오는 말은 모두 여기에 있다. [큰 글씨, 작은 글씨]
+// 막히거나, 느리거나, 비었을 때를 모두 여기서 맡는다. 앞쪽은 언제 알리는지, 뒤쪽은 뭐라고 하는지다.
+// 화면 코드(app.js)는 자료를 늘 attempt(받는 일, { slow, lost })로 받는다. 그래서 어느 화면에서 막혀도 3초에 한 번, 10초에 한 번 말이 나온다.
+//   느린 응답  3초가 지나도 안 오면 slow()  → SLOW
+//   실패       10초가 지나거나 끊기면 lost() → LOST · LIST_LOST, 쓴 글은 그대로 두고 "다시 해 보기"가 나온다
+//   빈 결과    맞대어 볼 말이 없으면 EMPTY, 찾는 이름이 없으면 NO_NAME(그 이름 그대로 물어볼 수 있다)
+//   API 오류   새 답을 못 받은 채 15일이 지나면 STALE
+export async function attempt(job, { slow, lost }) { // 받은 것을 돌려준다. 못 받으면 lost()를 부르고 null
+  const late = setTimeout(slow, 3000);
+  try { return await job(); } catch { lost(); return null; } finally { clearTimeout(late); }
+}
+export const get = (url) => fetch(url, { signal: AbortSignal.timeout(10e3) }).then((r) => { if (!r.ok) throw Error(r.status); return r.json(); });
+
+// 화면에 나오는 말. [큰 글씨, 작은 글씨]
 // 이용자의 브라우저는 GenRank.com API를 부르지 않는다. API가 막히거나 하루 몫이 다 되면 배포가 지난 자료로 이어지고, 그게 길어지면 STALE이 뜬다.
 export const SLOW = ['지울 말을 받는 데 오래 걸려요.', '조금만 기다려 주세요. 10초가 지나면 다시 해 볼 수 있어요.']; // 느린 응답: 3초가 넘었을 때
 export const LOST = ['지울 말을 불러오지 못했어요.', '인터넷을 확인하고 다시 눌러 주세요.']; // 실패: 10초가 지났거나 끊겼을 때. "다시 해 보기" 단추가 같이 나온다

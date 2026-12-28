@@ -4,21 +4,21 @@
  "unseen": {
   "lines": 100,
   "words": 553,
-  "gone": 384,
-  "ai": 229,
+  "gone": 386,
+  "ai": 239,
   "bare": 19,
-  "doubt": 48,
-  "sure": 5,
-  "pct": 69.4
+  "doubt": 52,
+  "sure": 4,
+  "pct": 69.8
  },
  "seen": {
   "lines": 100,
   "words": 591,
-  "gone": 74,
-  "ai": 18,
+  "gone": 78,
+  "ai": 24,
   "bare": 0,
   "doubt": 0,
-  "sure": 39,
-  "pct": 12.5
+  "sure": 40,
+  "pct": 13.2
  }
 }

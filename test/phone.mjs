@@ -1,7 +1,7 @@
 // 휴대폰 화면을 잰다. → docs/phone.md, docs/screens.png
 // 준비: node scripts/serve.mjs 를 띄우고, playwright-core · Chrome · ffmpeg가 있어야 한다.
 // PLAYWRIGHT_FROM=<playwright-core가 깔린 package.json> node test/phone.mjs [--save]
-// 너비 여섯 × 화면 열셋에서 옆 넘침 · 글자 크기 · 글자와 바탕의 대비 · 단추 크기를 재고, 막히거나 빈 화면 아홉(느림 · 끊김 · 지난 자료 · 없는 이름 · 안 지워진 줄 · 잘린 링크)이 정말 나오는지 본다.
+// 너비 여섯 × 화면 열셋에서 옆 넘침 · 글자 크기 · 글자와 바탕의 대비 · 단추 크기를 재고, 막히거나 빈 화면 열셋(느림 · 끊김 · 지난 자료 · 없는 이름 · 안 지워진 줄 · 잘린 링크)이 정말 나오는지 본다.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
@@ -30,8 +30,10 @@ const measure = () => { // 화면 안에서 돈다
   const top = document.querySelector('dialog[open]') ?? document.body, seen = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
   let font = 99, ratio = 99, low = ''; const walk = document.createTreeWalker(top, NodeFilter.SHOW_TEXT);
   for (let n; (n = walk.nextNode());) { const e = n.parentElement; if (!n.data.trim() || /SCRIPT|STYLE|NOSCRIPT|OPTION/.test(e.tagName) || !seen(e)) continue; const c = getComputedStyle(e), a = lum(rgb(c.color)), b = lum(back(e)), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); font = Math.min(font, parseFloat(c.fontSize)); if (k < ratio) { ratio = k; low = n.data.trim().slice(0, 14); } }
-  const hit = [...top.querySelectorAll('button, dialog[open] .list a, textarea, input')].filter(seen).map((e) => [e.getBoundingClientRect().height, e.textContent.trim().slice(0, 12)]).sort((a, b) => a[0] - b[0])[0];
-  return { over: document.documentElement.scrollWidth - innerWidth, font, ratio, low, tap: hit?.[0] ?? null, small: hit?.[1] };
+  for (const e of top.querySelectorAll('textarea, input')) { if (!e.placeholder || !seen(e)) continue; const a = lum(rgb(getComputedStyle(e, '::placeholder').color)), b = lum(back(e)), k = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); if (k < ratio) { ratio = k; low = e.placeholder.slice(0, 14); } } // 빈칸에 깔린 안내 글도
+  const word = Math.min(...[...top.querySelectorAll('.say [role=button], [data-word]')].filter(seen).flatMap((e) => [...e.getClientRects()].map((r) => r.height)));
+  const hit = [...top.querySelectorAll('button, dialog[open] .list a, .more a, .looked li > a, textarea, input')].filter(seen).map((e) => [e.getBoundingClientRect().height, e.textContent.trim().slice(0, 12)]).sort((a, b) => a[0] - b[0])[0];
+  return { over: document.documentElement.scrollWidth - innerWidth, font, ratio, low, tap: hit?.[0] ?? null, small: hit?.[1], word: Number.isFinite(word) ? word : null };
 };
 
 const b = await chromium.launch({ channel: 'chrome' }), bad = [], rows = {}, shots = {};
@@ -61,7 +63,7 @@ await Promise.all([
   (async () => { const p = await page(390, 844); await p.goto(U); await p.locator('[data-pick]').first().click(); await p.waitForTimeout(500); await p.locator('.find').fill('없는영화이름'); await p.waitForTimeout(200); says['없는 이름'] = await p.locator('#pick .list').innerText(); await p.context().close(); })(),
 ]);
 await b.close();
-const want = { '느린 응답(5초 늦춤)': /오래 걸려요/, '늦게라도 온 뒤': /써 준 줄 알았어요/, 끊김: /불러오지 못했어요[\s\S]*다시 해 보기/, '새 답이 40일째 안 왔을 때': /새 답을 받지 못하고 있어요/, '없는 이름': /아직 목록에 없는 이름이에요/,
+const want = { '느린 응답(5초 늦춤)': /오래 걸려요/, '늦게라도 온 뒤': /도 이렇게 말했어요/, 끊김: /불러오지 못했어요[\s\S]*다시 해 보기/, '새 답이 40일째 안 왔을 때': /새 답을 받지 못하고 있어요/, '없는 이름': /아직 목록에 없는 이름이에요/,
   '쓴 줄을 지울 때 느림': /오래 걸려요/, '쓴 줄을 지울 때 끊김': /불러오지 못했어요/, '낱말을 눌렀을 때 느림': /오래 걸려요/, 한마디: /없는 말이에요/, '하나도 안 지워진 줄': /어느 장면이 기억나\?/, '잘린 링크': /링크가 중간에 잘렸어요/, '이름 없는 말': /무엇을 두고 한 말이에요\?/, '칸을 비우고 누름': /기생충, 친구가 쓴/ };
 for (const k in want) if (!want[k].test(says[k]?.replace(/[\u2060\u200b]/g, '').replace(/\s/g, ' '))) bad.push(`${k}: 안내가 안 나옴 → ${says[k]?.replace(/\n+/g, ' / ').slice(0, 200)}`);
 
@@ -87,7 +89,7 @@ ${Object.entries(rows).map(([n, x]) => { const v = Object.values(x), lo = (k) =>
 
 - 너비 ${WIDTHS.map((x) => x[0]).join(', ')}px에서 화면 ${Object.keys(rows).length}가지를 모두 열어 쟀습니다(${every.length}번).
 - 대비는 WCAG 2 셈법이고, 본문 글자의 기준(AA)은 4.5:1입니다. 지워진 말도 읽을 수 있게 ${r.ratio.toFixed(2)}:1 아래로 흐리지 않습니다.
-- 단추 높이는 단추, 누르는 낱말, 목록 줄, 글 쓰는 칸을 모두 잰 것 가운데 가장 낮은 값입니다. 글 속 링크는 뺐습니다.
+- 단추 높이는 단추, 목록 줄, 글 쓰는 칸을 모두 잰 것 가운데 가장 낮은 값입니다. 글 속에서 누르는 낱말은 글줄 안에 있어 가장 낮은 것이 ${Math.floor(Math.min(...every.map((m) => m.word ?? Infinity)))}px이고, 글 속 링크는 뺐습니다.
 
 ## 막혔을 때 나오는 말
 

@@ -68,7 +68,7 @@ h1 { font-size: clamp(27px, 7.4vw, 40px); line-height: 1.25; font-weight: 800; l
 .ask.on { text-decoration-style: solid }
 .say [role=button]:hover { color: var(--ink) }
 .box { display: block; width: 100%; margin: 22px 0 0; padding: 16px 18px; border: 2px solid var(--ink); border-radius: 14px; background: none; resize: none; overflow: hidden; font-size: clamp(22px, 5.8vw, 30px); line-height: 1.4; font-weight: 700; letter-spacing: -.03em }
-.box::placeholder { color: #8a8a8a; font-weight: 500; opacity: 1 }
+.box::placeholder { color: #767676; font-weight: 500; opacity: 1 }
 .nick { display: block; width: 100%; max-width: 260px; margin: 10px 0 0; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--dim); border-radius: 0; background: none }
 .nick:focus-visible { outline: 0; border-bottom: 3px solid var(--focus); padding-bottom: 6px }
 .nick::placeholder { color: #767676; opacity: 1 }
@@ -116,7 +116,7 @@ section > p { margin: 0 0 18px; color: var(--dim) }
 .words small { display: inline-block; font-size: 14px; font-weight: 500; letter-spacing: 0; margin-left: 4px; color: var(--dim) }
 .new .who { margin-top: 22px } .new .who a { font-weight: 600 } .new .born { margin-top: 18px }
 .more { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 18px }
-.more a { display: block; padding: 6px 0; font-size: 19px; font-weight: 600; letter-spacing: -.02em; text-decoration: none }
+.more a { display: block; padding: 7px 0; font-size: 19px; font-weight: 600; letter-spacing: -.02em; text-decoration: none }
 .more a:hover { text-decoration: underline }
 .all { margin: 26px 0 0 }
 .all .btn { display: block }
@@ -184,4 +184,4 @@ h2 small { font-size: 17px; font-weight: 500; letter-spacing: 0; color: var(--di
 @media (max-width: 600px) { dialog { margin: auto 0 0; border-radius: 18px 18px 0 0 } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
 /* 한 줄 쓰는 칸은 app.js가 그린다. 그 전에 자리를 비워 두어 아래 글이 밀리지 않게 한다 */
-@media (scripting: enabled) { #say:empty { min-height: 153px } #acts:empty { min-height: 113px } }
+@media (scripting: enabled) { #say:empty:not(.none) { min-height: 153px } #acts:empty { min-height: 113px } }

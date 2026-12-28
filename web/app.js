@@ -274,7 +274,7 @@ const fail = (...list) => { say(...LOST); buttons(...list); return null; };
 const FRESH = Math.random().toString(36).slice(2, 7), ask = (b) => share(b, 'ask=' + FRESH, `${NAME}, 진짜 ${DID}?`); // 화면을 새로 열 때마다 다른 물음이다
 
 function send() { // 내가 묻는다
-  turn++; put(el('div'));
+  turn++; put(el('div', { className: 'none' })); // 칸을 비워 두지 않는다
   say('친구에게 이 물음을 보내세요.', `친구가 ${WHEN} 어땠는지 한 줄로 써서 돌려보내요. ${rule0()} 단톡방이면 앞사람 줄 아래에 이어 쓸 수 있어요.`);
   buttons(['링크 보내기', ask], ['친구 말 붙여 넣기', () => paste(), true], ['내가 먼저 써 보기', () => write(), 'thin']);
 }
@@ -338,7 +338,7 @@ function paste() { // 친구가 단톡방에 이미 쓴 말을 붙여 넣는다.
   const { box, by, draw, send } = form('', '친구가 쓴 말을 그대로', '친구가 한 말', '', (row) => { history.replaceState(null, '', '#' + (free ? `t=${wrap(NAME)}&k=${free.k}&` : '') + 'a=' + wrap(row)); theirs(row); });
   by.placeholder = '친구 별명 (안 적어도 돼요)'; box.onpaste = (e) => { const talk = talkOf(e.clipboardData?.getData('text') ?? ''); if (talk && !box.value.trim()) { e.preventDefault(); by.value = talk.who; box.value = talk.said; draw(); } };
   say('친구가 뭐라고 했나요?', `단톡방에 쓴 말을 붙여 넣으면 안 ${VERB} AI도 하는 말이 지워져요.`);
-  buttons(['지워 보기', send], ['링크로 물어보기', ask, true]); draw(); box.focus({ preventScroll: true });
+  buttons(['지워 보기', send], ['친구에게 물어보기', ask, true]); draw(); box.focus({ preventScroll: true });
 }
 
 const ABOUT = () => (T.group === '곳' ? '거기' : T.group === '게임' ? '게임' : '작품'), sendMine = (b, r) => share(b, 'a=' + wrap(r.row) + mark(r) + chain(), tellOf(T, r.list).never ? `${NAME}, 솔직히 말할게.\n“${lineOf(r.row)}”` : `${NAME}, 나 진짜 ${DID}. 인정?\n${hide(r)}\n${tellOf(T, r.list).big}`); // 털어놓은 줄에는 "인정?"을 붙이지 않는다

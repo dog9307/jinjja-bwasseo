@@ -33,7 +33,7 @@ async function shoot(file, parts, size, small) { // parts: [글, 지울까?]
 }
 
 await page.waitForTimeout(500);
-await shoot('home', [['역시 '], ['봉준호', true], [', '], ['긴장감 최고', true], ['!\n근데 옆자리 아저씨가\n코 골아서 다 깸']], 104, '진짜 봤어? — 안 본 AI도 하는 말은 지워져요');
+await shoot('home', [['역시 '], ['봉준호', true], [', '], ['긴장감 최고', true], ['!\n근데 옆자리 아저씨가\n코 골아서 다 깸']], 104, '진짜 봤어? — 친구 말에서 안 보고도 할 수 있는 말을 지워요');
 let made = 1;
 for (const t of titles) {
   if (existsSync(path.join(OUT, t.id + '.png')) && !process.argv.includes('--all')) continue;

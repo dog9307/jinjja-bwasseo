@@ -3,7 +3,7 @@
 "나 그거 봤어" 하는 친구가 쓴 한 줄에서, **안 보고도 할 수 있는 말을 지우는** 웹입니다. 영화를 본 적 없는 AI도 한 말이면 안 보고도 할 수 있는 말입니다. 영화, 드라마, 책, 만화, 게임, 여행지 1,891개를 담았습니다.
 
 - 써 보기: https://dog9307.github.io/jinjja-bwasseo/
-- 시연 영상(78초): https://www.youtube.com/watch?v=vDa6_5t0rnA
+- 시연 영상(90초): https://www.youtube.com/watch?v=I0okujiyMw0
 
 ![휴대폰 화면 여섯: 첫 화면과 오늘의 한 줄, 한 줄 쓰기, 많이 지워진 결과, 되묻기, 남은 말이 있는 결과, 인정받은 화면](docs/screens.png)
 

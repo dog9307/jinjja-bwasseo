@@ -66,7 +66,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/titles.json data/words.json
+          git add data/titles.json data/words.json data/asks.json
           git diff --cached --quiet || (git commit -m "새 답으로 갱신" && git push)
 
       - run: node test/forms.mjs

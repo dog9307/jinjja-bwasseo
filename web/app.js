@@ -1,7 +1,7 @@
 // 화면. 쓴 글은 주소의 # 뒤에만 담긴다(# 뒤는 서버로 가지 않는다).
 //   #send           내가 물어본다 → 링크 보내기
 //   #ask=번호       친구가 물어봤다 → 한 줄 쓰기. 번호는 같은 물음에 온 줄끼리 모으려고 &q=번호로 따라다닌다
-//   #today=말       오늘의 한 줄. 안 본 AI가 다 한 그 말을 빼고 혼자 써 본다
+//   #today=말       오늘의 한 줄. 안 본 AI가 다 한 그 말을 빼고 써 본다. &m=글이 붙으면 친구가 먼저 쓰고 넘긴 것이다
 //   #a=글           친구가 쓴 한 줄 → 인정 / 글쎄
 //   #y=글  #n=글    인정받음 / 다시 쓰기(&w=더 듣고 싶은 말)
 //   #paste          친구가 이미 한 말을 붙여 넣기 → 바로 인정 / 글쎄
@@ -14,6 +14,7 @@ import { attempt, get, SLOW, LOST, STALE, LIST_WAIT, LIST_LOST, EMPTY, NO_NAME, 
 
 const $ = (s, root = document) => root.querySelector(s);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+$('#boot')?.remove(); // 화면 코드가 왔으니 "불러오지 못했어요" 칸을 치운다
 const body = document.body.dataset, BASE = body.base, HOME = !!body.home, FREE = !!body.free, LIST = !!body.list;
 const HERE = HOME ? 't/' + encodeURIComponent(body.id) + '/' : './';
 const h1 = $('h1'), tell = $('#tell'), acts = $('#acts');
@@ -289,7 +290,7 @@ const SEEN = KEY + '-asked', seen = () => { try { const all = JSON.parse(localSt
 const heard = () => (QID ? seen().find(([k]) => k === NAME + ' ' + QID)?.[1] ?? [] : []), remember = (line) => { if (QID) try { localStorage.setItem(SEEN, JSON.stringify([[NAME + ' ' + QID, [wrap(line), ...heard().filter((x) => unwrap(x) !== line)].slice(0, MAX_CHAIN)], ...seen().filter(([k]) => k !== NAME + ' ' + QID)].slice(0, 30))); } catch {} };
 async function others(now) { // 이 줄(now) 말고 앞사람들이 쓴 줄
   const box = $('#others'), apart = now && !isMine(now) ? heard().map(unwrap).filter((x) => x && x !== now && !earlier.includes(x)) : [], list = [...earlier.filter((x) => x !== now), ...apart].slice(0, MAX_CHAIN); box.hidden = !list.length; if (!list.length) return;
-  $('h2', box).textContent = apart.length ? '다른 친구가 쓴 줄' : '앞에서 쓴 줄';
+  $('h2', box).textContent = apart.length ? '다른 친구가 쓴 줄' : alone ? '친구가 먼저 쓴 줄' : '앞에서 쓴 줄';
   const t = await load().catch(() => null); if (!t) { box.hidden = true; return; }
   $('.note', box).hidden = apart.length || list.length < MAX_CHAIN - 2;
   const all = $('.gather', box); all.hidden = !apart.length; all.onclick = () => share(all, 'a=' + wrap(now) + only1(QID) + '&m=' + list.map(wrap).join('.'), `${NAME}, 진짜 ${DID}? 친구들이 쓴 ${list.length + 1}줄`);
@@ -324,13 +325,14 @@ function form(value, hint, label, nick, go) { // 글 한 칸(과 별명 칸). go
 function write(first = '') { // 한 줄 쓰기. first: 고쳐 쓸 줄
   turn++; $('#foil').hidden = true; flip(false); h1.textContent = TITLE; const guest = asked || earlier.length > 0; // 친구들 사이에서 쓴다. 다 쓸 때까지 AI가 한 말을 감춘다
   if ((guest || alone) && !first) document.documentElement.classList.add('asked');
+  const relay = alone && earlier.length > 0; // 친구가 같은 말을 빼고 먼저 썼다. 다 쓸 때까지 친구 줄은 감춘다
   const { box, draw, send } = form(lineOf(first), `${WHEN} 어땠어?`, '내가 쓰는 한 줄', guest ? nickOf(first) || lastNick() : null, (row) => { if (guest) try { localStorage.setItem(KEY + '-by', nickOf(row)); } catch {} mine(row); });
   if (first) say('한 줄을 고쳐 써 보세요.', '나만 아는 얘기를 적어 보세요.');
   else if (asked) say('친구가 물어봤어요.', `${WHEN} 어땠는지 한 줄로 써 보세요. ${rule0()} 나만 아는 얘기를 적어 보세요.`);
-  else if (alone) say(`“${alone}” 빼고 한 줄 써 보세요.`, `안 ${VERB} AI 넷 이상이 똑같이 한 말이에요. ${WHEN} 어땠는지, 나만 아는 얘기를 적어 보세요.`);
+  else if (alone) say(`“${alone}” 빼고 한 줄 써 보세요.`, `안 ${VERB} AI 넷 이상이 똑같이 한 말이라 금지어예요. ${relay ? `${byWho(earlier[0])} 먼저 썼어요. 나도 쓰면 두 줄이 같이 보여요.` : `${WHEN} 어땠는지, 나만 아는 얘기를 적어 보세요.`}`);
   else if (guest) say('앞사람 줄에 이어서 써요.', `${WHEN} 어땠는지 한 줄로 써 보세요. ${rule0()} 나만 아는 얘기를 적어 보세요.`);
   else say('', `“나 ${DID === '가 봤어' ? '거기' : '그거'} ${DID}” 하는 친구에게 물어보거나, 먼저 한 줄 써 보세요. ${rule0()}`);
-  others(''); buttons(['지워 보기', send], ...(guest || first || alone ? [] : [['친구에게 물어보기', ask, true], ['친구 말 붙여 넣기', () => paste(), 'thin']]));
+  if (relay) $('#others').hidden = true; else others(''); buttons(['지워 보기', send], ...(guest || first || alone ? [] : [['친구에게 물어보기', ask, true], ['친구 말 붙여 넣기', () => paste(), 'thin']]));
   draw(); if (asked || first || alone) box.focus({ preventScroll: true });
 }
 function paste() { // 친구가 단톡방에 이미 쓴 말을 붙여 넣는다. 답을 기다리지 않아도 바로 인정하거나 되물을 수 있다
@@ -341,15 +343,15 @@ function paste() { // 친구가 단톡방에 이미 쓴 말을 붙여 넣는다.
   buttons(['지워 보기', send], ['친구에게 물어보기', ask, true]); draw(); box.focus({ preventScroll: true });
 }
 
-const ABOUT = () => (T.group === '곳' ? '거기' : T.group === '게임' ? '게임' : '작품'), sendMine = (b, r) => share(b, 'a=' + wrap(r.row) + mark(r) + chain(), tellOf(T, r.list).never ? `${NAME}, 솔직히 말할게.\n“${lineOf(r.row)}”` : `${NAME}, 나 진짜 ${DID}. 인정?\n${hide(r)}\n${tellOf(T, r.list).big}`); // 털어놓은 줄에는 "인정?"을 붙이지 않는다
+const ABOUT = () => (T.group === '곳' ? '거기' : T.group === '게임' ? '게임' : '작품'), sendMine = (b, r) => share(b, 'a=' + wrap(r.row) + mark(r) + chain(), tellOf(T, r.list).never ? `${NAME}, 솔직히 말할게.\n“${lineOf(r.row)}”` : `${NAME}, ${alone ? `나도 “${alone}” 빼고 썼어` : `나 진짜 ${DID}`}. 인정?\n${hide(r)}\n${tellOf(T, r.list).big}`); // 털어놓은 줄에는 "인정?"을 붙이지 않는다
 async function mine(s) { // 내가 쓴 글이 지워진 뒤
   say('지우는 중이에요.'); buttons(['고쳐 쓰기', () => write(s), true]); others(s);
   const r = await erase(s).catch(() => fail(['다시 해 보기', () => mine(s)], ['고쳐 쓰기', () => write(s), true])); if (!r) return;
   wrote(s); history.replaceState(null, '', '#' + (free ? `t=${wrap(NAME)}&k=${free.k}&` : '') + 'a=' + wrap(s) + mark(r) + chain()); // 새로고침해도 내 줄이 남아 있게
   document.documentElement.classList.remove('asked');
-  const put1 = alone && r.left.length && !tellOf(T, r.list).never && keep(s, r.left, 'me') ? ' 첫 화면에 모아 뒀어요. 매주 새 답이 오면 이 말이 아직 남는지 다시 맞춰 봐요.' : '';
-  reveal(r, !r.all ? EMPTY(WHEN) : (({ doubt, blank, never }) => never ? '' : doubt ? '나만 아는 얘기를 하나 더 적어 보세요.' : blank ? `${ABOUT()} 얘기인 줄 친구가 알 수 있게, 뭐가 기억나는지도 적어 보세요.` : '')(tellOf(T, r.list)) + put1, true);
-  buttons([asked ? '친구에게 보내기' : '친구에게 보여 주기', (b) => sendMine(b, r)], ['고쳐 쓰기', () => write(s), true], ['그림으로 저장', (b) => save(b, r), 'thin']);
+  const put1 = alone && r.left.length && !tellOf(T, r.list).never && keep(s, r.left, 'me') ? ' 첫 화면에 모아 뒀어요.' : '', solo = alone && !earlier.length && !tellOf(T, r.list).never; // 혼자 쓴 오늘의 한 줄은 친구에게 같은 금지어로 넘긴다
+  reveal(r, !r.all ? EMPTY(WHEN) : (({ doubt, blank, never }) => never ? '' : doubt ? '나만 아는 얘기를 하나 더 적어 보세요.' : blank ? `${ABOUT()} 얘기인 줄 친구가 알 수 있게, 뭐가 기억나는지도 적어 보세요.` : '')(tellOf(T, r.list)) + put1 + (solo ? ` 친구도 “${alone}” 빼고 쓰면 두 줄이 같이 보여요.` : ''), true);
+  buttons(solo ? ['친구에게 넘기기', (b) => share(b, 'today=' + wrap(alone) + only1(FRESH) + '&m=' + wrap(s), `${NAME}, “${alone}” 빼고 말해 봐.\n나는 썼어. 너도 쓰면 내 줄이 보여.`)] : [asked || alone ? '친구에게 보내기' : '친구에게 보여 주기', (b) => sendMine(b, r)], ['고쳐 쓰기', () => write(s), true], ['그림으로 저장', (b) => save(b, r), 'thin']);
 }
 
 async function theirs(s) { // 친구가 쓴 글을 물어본 사람이 본다
@@ -443,7 +445,7 @@ document.querySelectorAll('dialog').forEach((d) => { d.onclick = (e) => { if (e.
 function daily() {
   const box = $('#today'), all = JSON.parse($('#days').textContent), [id, name, word, lines, verb] = all[Math.floor((Date.now() + 324e5) / 864e5) % all.length], go = $('.btn', box), old = kept().some((x) => x.id === id && x.mine);
   $('.name', box).textContent = name; $('.gone', box).textContent = word; go.href = `t/${encodeURIComponent(id)}/#today=${wrap(word)}`;
-  $('.tell', box).replaceChildren(old ? '오늘 것은 썼어요. 내일은 다른 작품이 나와요.' : `안 ${verb} AI ${HANGUL[lines.length]}이 똑같이 한 말이에요. `, ...(old ? [] : [el('span', { className: 'from' }, ...lines.flatMap(([ai, q], i) => [i ? ', ' : '', el('a', { href: source(q), textContent: $('#days').dataset.ai.split('|')[ai] })]), ' ', el('small', { textContent: weeksOf(lines.map(([, , w]) => [0, 0, 0, w]), false) }))]));
+  $('.tell', box).replaceChildren(old ? '오늘 것은 썼어요. 내일은 다른 작품이 나와요.' : `안 ${verb} AI ${HANGUL[lines.length]}이 똑같이 한 말이라 금지어예요. `, ...(old ? [] : [el('span', { className: 'from' }, ...lines.flatMap(([ai, q], i) => [i ? ', ' : '', el('a', { href: source(q), textContent: $('#days').dataset.ai.split('|')[ai] })]), ' ', el('small', { textContent: weeksOf(lines.map(([, , w]) => [0, 0, 0, w]), false) }))]));
   if (old) go.textContent = '다시 써 보기';
 }
 

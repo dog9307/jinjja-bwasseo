@@ -23,7 +23,7 @@ const usualBut = Object.fromEntries(Object.keys(AI).map((m) => [m, usualOf(merge
 const memo = new Map();
 const said = (t, except) => { const k = t.id + except; return memo.get(k) ?? memo.set(k, new Set([...wordsOf({ ...t, name: [t.name, ...t.also].join(' ') }, except).keys()].filter((x) => !drop[GROUP[t.kind]].has(x)))).get(k); };
 
-const sum = { n: 0, same: 0, other: 0, rule: 0 }, lines = { n: 0, ruleHalf: 0 };
+const from = new Set(), sum = { n: 0, same: 0, other: 0, rule: 0 }, lines = { n: 0, ruleHalf: 0 };
 for (const [i, t] of list.entries()) {
   const g = GROUP[t.kind], title = new Set([t.name, ...t.also].flatMap((n) => tokens(n).map((x) => x.key)));
   const kin = list.filter((x) => x !== t && GROUP[x.kind] === g), others = Array.from({ length: Math.min(OTHERS, kin.length) }, (_, j) => kin[(i + Math.floor(j * kin.length / OTHERS)) % kin.length]);
@@ -35,10 +35,10 @@ for (const [i, t] of list.entries()) {
     const rule = hit(gone(said(t, model), new Set([...usualBut[model][g].keys(), ...feel.모두, ...feel[g]]), namesOf(facts[t.id]), withWiki(famousOf(scenesFor(t.name, famous, facts[t.id], titles), drop), wiki[t.id]), alike[g]));
     sum.n += base; sum.same += hit(gone(said(t, model))); sum.rule += rule;
     sum.other += others.reduce((a, o) => a + hit(gone(said(o, model))), 0) / others.length;
-    lines.n++; if (rule > base / 2) lines.ruleHalf++;
+    from.add(s.q); lines.n++; if (rule > base / 2) lines.ruleHalf++;
   }
 }
 const pct = (a, b) => +(a / b * 100).toFixed(1);
-const out = { week: D.week, weeks: older.length + 1, names: list.length, lines: lines.n, words: sum.n, minWords: MIN_WORDS, others: OTHERS, same: pct(sum.same, sum.n), other: pct(sum.other, sum.n), rule: pct(sum.rule, sum.n), ruleHalf: pct(lines.ruleHalf, lines.n) };
-console.log(out);
+const out = { week: D.week, weeks: older.length + 1, names: list.length, lines: lines.n, words: sum.n, minWords: MIN_WORDS, others: OTHERS, same: pct(sum.same, sum.n), other: pct(sum.other, sum.n), rule: pct(sum.rule, sum.n), ruleHalf: pct(lines.ruleHalf, lines.n), asks: [...from].sort() }; // asks: 잰 줄이 나온 질문
+console.log({ ...out, asks: out.asks.length });
 if (process.argv.includes('--save')) writeFileSync(at('data/measure.json'), JSON.stringify(out, null, 1) + '\n');

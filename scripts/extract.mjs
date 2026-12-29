@@ -195,6 +195,9 @@ for (const t of before.values()) { // 이번 주 답에 안 나온 이름. 친�
 const from = result.flatMap((t) => t.lines.map((l) => l[3])).sort()[0]; // 쌓아 둔 답 가운데 가장 이른 주
 const { common, size } = commonOf(result);
 
+// 실은 문장이 어느 질문의 답인지. 바닥글과 설명 쪽에 질문 글을 원문 링크로 적는다. 잰 질문(data/measure.json)도 쓰니 지난 것도 남긴다
+const asks = existsSync(at('data/asks.json')) ? read('data/asks.json') : {}, texts = Object.fromEntries([...all, ...older.flatMap((w) => Object.values(read(`cache/${w}.json`)))].map((r) => [r.question.slug, r.question.text]));
+writeFileSync(at('data/asks.json'), JSON.stringify(Object.fromEntries([...new Set([...Object.keys(asks), ...result.flatMap((t) => t.lines.map((l) => l[2]))])].sort().map((q) => [q, texts[q] ?? asks[q]]).filter((x) => x[1])), null, 1) + '\n');
 writeFileSync(at('data/words.json'), JSON.stringify({ week: latest, from, ai: NAMES, answers, size, usual: common, titles: result }));
 
 const kb = Math.round(readFileSync(at('data/words.json')).length / 1024) + 'KB';

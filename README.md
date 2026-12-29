@@ -19,7 +19,16 @@
 
 **AI가 쓴 글이나 복붙을 가려내는 도구가 아닙니다.** AI는 작품을 본 적도, 여행지에 가 본 적도 없습니다. 그래서 GenRank.com의 AI 답을 "안 본 사람도 할 수 있는 말의 목록"으로 씁니다. 네이버와 구글의 AI 답에는 본 사람의 글에서 옮겨 온 말도 섞여 있지만, 그 말도 이제 안 본 사람이 읽고 옮길 수 있는 말입니다.
 
-**친구가 없어도.** 첫 화면의 "오늘의 한 줄"은 AI 넷 이상이 똑같이 한 말 하나를 빼고 말해 보는 칸입니다. 「미생」을 "바둑" 빼고, 「극한직업」을 "치킨집" 빼고 말해 봅니다. 40개가 날마다 하나씩 돌아갑니다(`data/home.json`의 "오늘", `web/app.js`의 `daily`).
+**오늘의 한 줄: 안 본 AI가 정한 금지어 놀이.** AI 넷 이상이 똑같이 한 말이 그날의 금지어입니다. 「미생」을 "바둑" 빼고, 「극한직업」을 "치킨집" 빼고 말해 봅니다. 혼자 쓰고 "친구에게 넘기기"를 누르면 친구도 같은 금지어를 받습니다. 친구는 다 쓴 뒤에야 내 줄을 보고, 두 줄이 한 화면에 놓입니다. 40개가 날마다 하나씩 돌아갑니다(`data/home.json`의 "오늘", `web/app.js`의 `daily` · `write` · `mine`).
+
+**결과를 보고 나면.** 누를 단추가 늘 결과 바로 아래에 있습니다.
+
+| 결과 | 앞에 놓이는 단추 | 누르면 |
+|---|---|---|
+| 거의 다 지워짐 | "글쎄…" | "별로였던 장면은 뭐야?"를 친구에게 보냅니다. 남은 말 하나를 골라 더 물을 수도 있습니다 |
+| 남은 말이 더 많음 | "인정" | 화면이 뒤집히고, 알려 주면 이번엔 친구가 다른 작품으로 되묻습니다 |
+| 안 봤다고 털어놓음 | "같이 볼래?" | 따지지 않고 같이 보자고 보냅니다 |
+| 오늘의 한 줄을 씀 | "친구에게 넘기기" | 친구도 같은 말을 빼고 씁니다 |
 
 **다시 올 때.** 날마다 오늘의 한 줄이 바뀌고, 단톡방에 "봤어"가 뜰 때마다 씁니다. 내가 쓴 줄과 인정한 줄은 이 브라우저에 모이고, 매주 새 답이 오면 아직 남는 말인지 다시 맞춰 봅니다(`web/app.js`의 `shelf`). 지난주에 남던 말이 이번 주에 지워지면 그 줄이 맨 앞에 옵니다.
 
@@ -77,10 +86,36 @@ node test/lines.mjs         # 단톡방 말투로 재기
 
 ## 막히거나 비었을 때
 
-언제 알릴지(3초, 10초)와 뭐라고 할지를 모두 `web/notice.js` 한 파일이 맡습니다. 화면은 자료를 늘 이 파일의 `attempt`로 받습니다. 결과 한마디는 `lib/match.js`, 되묻는 말은 `web/app.js`에 있습니다. `node test/phone.mjs`가 응답을 일부러 늦추고 끊어, 아래 말이 정말 나오는지 봅니다.
+언제 알릴지(3초, 10초)와 뭐라고 할지를 모두 `web/notice.js` 한 파일이 맡습니다. 화면은 자료를 늘 이 파일의 `attempt`로 받습니다.
+
+```js
+// web/notice.js 에서 그대로 옮김
+export async function attempt(job, { slow, lost }) { // 받은 것을 돌려준다. 못 받으면 lost()를 부르고 null
+  const late = setTimeout(slow, 3000);
+  try { return await job(); } catch { lost(); return null; } finally { clearTimeout(late); }
+}
+export const get = (url) => fetch(url, { signal: AbortSignal.timeout(10e3) }).then((r) => { if (!r.ok) throw Error(r.status); return r.json(); });
+
+export const SLOW = ['지울 말을 받는 데 오래 걸려요.', '조금만 기다려 주세요. 10초가 지나면 다시 해 볼 수 있어요.']; // 느린 응답: 3초가 넘었을 때
+export const LOST = ['지울 말을 불러오지 못했어요.', '인터넷을 확인하고 다시 눌러 주세요.']; // 실패: 10초가 지났거나 끊겼을 때. "다시 해 보기" 단추가 같이 나온다
+export const STALE = (week) => `GenRank.com의 새 답을 받지 못하고 있어요. ${week}에 잰 답으로 지워요.`; // API 오류: 잰 주가 15일 넘게 그대로일 때
+
+// web/app.js: 쓴 줄을 지울 때. 못 받으면 쓰던 글을 그대로 두고 같은 단추로 다시 해 본다
+const here = (words) => () => { if (box.isConnected) say(...words); }, t = await attempt(load, { slow: here(SLOW), lost: here(LOST) });
+```
+
+이 코드조차 안 올 때를 위해, 모든 화면의 HTML에 안내와 "다시 열기" 단추를 미리 넣어 두었습니다(`scripts/build.mjs`의 `boot`). `app.js`가 오면 치웁니다.
+
+```html
+<div class="boot" id="boot" role="status" hidden><p class="tell" hidden><b>화면을 불러오는 데 오래 걸려요.</b> 조금만 기다려 주세요.</p><p class="tell" hidden><b>화면을 다 불러오지 못했어요.</b> 인터넷을 확인하고 다시 열어 주세요.</p><button type="button" class="btn sub" onclick="location.reload()" hidden>다시 열기</button></div>
+<script>function boot(n) { var b = document.getElementById('boot'); if (!b) return; b.hidden = false; b.children[0].hidden = n > 0; b.children[1].hidden = b.children[2].hidden = !n } setTimeout(boot, 3000, 0); setTimeout(boot, 10000, 1)</script>
+```
+
+결과 한마디는 `lib/match.js`, 되묻는 말은 `web/app.js`에 있습니다. `node test/phone.mjs`가 응답을 일부러 늦추고 끊어, 아래 말이 정말 나오는지 봅니다.
 
 | 언제 | 화면에 나오는 말 |
 |---|---|
+| 화면 코드가 늦거나 끊김 | "화면을 불러오는 데 오래 걸려요." → 끊기거나 10초가 지나면 "화면을 다 불러오지 못했어요. 인터넷을 확인하고 다시 열어 주세요." + "다시 열기" 단추 |
 | 느린 응답(3초 넘게): 받은 링크를 열 때, 한 줄을 써서 지울 때, 낱말을 누를 때 | "지울 말을 받는 데 오래 걸려요. 조금만 기다려 주세요." |
 | 끊김, 10초 넘게 안 옴 | "지울 말을 불러오지 못했어요." + "다시 해 보기" 단추. 쓰던 글은 그대로 남습니다 |
 | GenRank.com API 오류나 하루 몫이 다 됨 | 지난 자료로 계속 지웁니다. 15일 넘게 새 답이 없으면 "GenRank.com의 새 답을 받지 못하고 있어요. ○월 ○일 주에 잰 답으로 지워요." |
@@ -90,7 +125,19 @@ node test/lines.mjs         # 단톡방 말투로 재기
 
 ## 휴대폰 화면
 
-카톡에서 열리는 도구라 휴대폰 화면을 먼저 만들었습니다. 너비 320 ~ 430px 여섯 가지에서 화면 열세 가지를 열어 쟀더니 옆으로 넘친 화면은 없었고, 가장 작은 글자 14px, 가장 낮은 대비 4.54:1, 단추와 목록 칸은 44px 이상이었습니다([잰 값](docs/phone.md)). 지울 말은 하나씩 차례로 그어지고, 인정하면 화면이 검게 뒤집힙니다. 고르는 창은 화면 아래에 붙어 엄지로 닿고, 보내기는 휴대폰 공유 창을 엽니다. 카카오톡 안에서 열려 내려받기가 막히면 결과 그림을 띄워 길게 눌러 저장하게 합니다(`web/app.js`의 `erase` · `flip` · `share`). 색은 흰 바탕, 검은 글, 지워진 말 셋이고 초점 테두리만 파랗습니다. 카드나 색 배경, 아이콘은 쓰지 않았습니다.
+카톡에서 열리는 도구라 휴대폰 화면을 먼저 만들었습니다. 너비 320 ~ 430px 여섯 가지에서 화면 14가지를 열어 쟀더니 옆으로 넘친 화면은 없었고, 가장 작은 글자 14px, 가장 낮은 대비 4.54:1, 단추와 목록 칸은 44px 이상이었습니다([잰 값](docs/phone.md)). 지울 말은 하나씩 차례로 그어지고, 인정하면 화면이 검게 뒤집힙니다. 고르는 창은 화면 아래에 붙어 엄지로 닿고, 보내기는 휴대폰 공유 창을 엽니다. 카카오톡 안에서 열려 내려받기가 막히면 결과 그림을 띄워 길게 눌러 저장하게 합니다(`web/app.js`의 `erase` · `flip` · `share`). 색은 흰 바탕, 검은 글, 지워진 말 셋이고 초점 테두리만 파랗습니다. 카드나 색 배경, 아이콘은 쓰지 않았습니다.
+
+```css
+/* web/style.css 에서 그대로 옮김: 색, 화면 너비를 따라 크는 글자, 44px 넘는 단추, 좁은 화면 */
+:root { --ink: #111; --paper: #fff; --dim: #5f5f5f; --line: #e2e2e2; --gone: #767676; --focus: #2f6bff }
+h1 { font-size: clamp(27px, 7.4vw, 40px); line-height: 1.25; font-weight: 800; letter-spacing: -.04em; margin: 0; text-wrap: balance }
+.say { text-wrap: balance; font-size: clamp(38px, 11.4vw, 74px); line-height: 1.22; font-weight: 800; letter-spacing: -.05em; margin: 26px 0 0 }
+.btn { flex: 1 1 160px; border: 2px solid var(--ink); border-radius: 14px; background: var(--ink); color: var(--paper); padding: 14px 18px; min-height: 56px; font-weight: 700; text-align: center; text-decoration: none; text-wrap: balance }
+@media (max-width: 360px) { .stage { padding-top: 6px } .say { margin-top: 14px; font-size: 34px } .pair .say.mid { font-size: 24px } .who { margin-top: 10px } .tell { font-size: 15px } .btn:not(.thin) { flex-basis: 100%; padding: 12px 8px; min-height: 52px } }
+@media (max-width: 600px) { dialog { margin: auto 0 0; border-radius: 18px 18px 0 0 } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
+@media (scripting: enabled) { #say:empty:not(.none) { min-height: 153px } #acts:empty { min-height: 113px } }
+```
 
 화면 그림은 이 글 맨 위에 있습니다.
 
@@ -131,7 +178,7 @@ AI는 영화관에 앉아 보거나 책장을 넘기거나 경주를 걸어 본 
 
 ## 재 봤습니다
 
-"안 본 쪽은 정말 같은 말을 할까?"를 GenRank 답만으로 쟀습니다. AI 하나를 안 본 사람으로 놓고, 그 AI가 쓴 문장을 **나머지 AI가 5주 동안 한 말로만** 지웠습니다(2026년 12월 27일 주, 이름 1,257개, 7,349줄, 세는 말 50,441개).
+"안 본 쪽은 정말 같은 말을 할까?"를 GenRank 답만으로 쟀습니다. AI 하나를 안 본 사람으로 놓고, 그 AI가 쓴 문장을 **나머지 AI가 5주 동안 한 말로만** 지웠습니다(2026년 12월 27일 주, 이름 1,257개, 7,349줄, 세는 말 50,447개).
 
 | 무엇으로 지웠나 | 지워진 말 |
 |---|---|

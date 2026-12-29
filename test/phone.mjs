@@ -50,23 +50,24 @@ await Promise.all(WIDTHS.map(async ([w, h]) => {
 
 // 막혔을 때 나오는 말이 정말 나오는지
 const says = {}, line = T('기생충') + '#a=' + PK('민지\n' + MANY);
-const blocked = async (name, [url, act], how, after, what = DATA) => { const p = await page(390, 844); if (how) await p.route(what, how); await p.goto(url, { waitUntil: 'commit' }); await p.waitForTimeout(500); await act?.(p); await p.waitForTimeout(after); says[name] = await p.locator(await p.locator('dialog[open]').count() ? 'dialog[open]' : '.stage').innerText(); await p.context().close(); };
+const blocked = async (name, [url, act], how, after, what = DATA) => { const p = await page(390, 844); if (how) await p.route(what, how); await p.goto(url, { waitUntil: 'commit' }); await p.waitForTimeout(500); if (what !== APP) await p.waitForFunction(() => document.querySelector('footer') && !document.getElementById('boot')); await act?.(p); await p.waitForTimeout(after); says[name] = await p.locator(await p.locator('dialog[open]').count() ? 'dialog[open]' : '.stage').innerText(); await p.context().close(); };
 const later = async (r) => { await new Promise((ok) => setTimeout(ok, 6000)); await r.continue().catch(() => {}); }, stop = (r) => r.abort(), typed = async (p) => { await p.locator('textarea').fill(MANY); await p.locator('#acts button', { hasText: '지워 보기' }).click(); };
 await Promise.all([
-  blocked('화면 코드가 늦음', [line], later, 3200, APP), blocked('화면 코드가 끊김', [line], stop, 700, APP), blocked('첫 화면 코드가 끊김', [U, async (p) => { await p.locator('#try .box').fill('기생충 봤는데 완벽했음'); await p.locator('#try .btn').first().click(); }], stop, 700, APP),
+  blocked('화면 코드가 늦음', [line], later, 4300, APP), blocked('화면 코드가 끊김', [line], stop, 3400, APP), blocked('첫 화면 코드가 끊김', [U, async (p) => { await p.locator('#try .box').fill('기생충 봤는데 완벽했음'); await p.locator('#try .btn').first().click(); }], stop, 700, APP),
   blocked('쓴 줄을 지울 때 느림', [T('기생충') + '#ask', typed], later, 3700), blocked('쓴 줄을 지울 때 끊김', [T('기생충') + '#ask', typed], stop, 700),
+  blocked('금지어를 그대로 씀', [T('미생') + '#today=' + PK('바둑'), async (p) => { await p.locator('textarea').fill('바둑 두는 장면 보다가 할머니 생각나서 전화함'); await p.locator('#acts button').first().click(); }], null, 1200),
   blocked('낱말을 눌렀을 때 느림', [T('기생충'), (p) => p.locator('.words [data-word]').first().click()], later, 3700),
   blocked('하나도 안 지워진 줄', [T('기생충') + '#a=' + PK('민지\n옆자리 아저씨 코 골았음'), async (p) => { await p.waitForTimeout(1500); says.한마디 = await p.locator('.stage').innerText(); await doubt(p); }], null, 300),
   blocked('이름 없는 말', [U, type('마지막에 울었음')], null, 100), blocked('칸을 비우고 누름', [U, type('')], null, 100),
   blocked('잘린 링크', [T('기생충') + '#a=' + PK('민지\n' + MANY).slice(0, 21)], null, 700),
   (async () => { const p = await page(390, 844); await p.route(DATA, async (r) => { await new Promise((ok) => setTimeout(ok, 5000)); await r.continue().catch(() => {}); }); await p.goto(line); await p.waitForTimeout(3700); says['느린 응답(5초 늦춤)'] = await p.locator('.stage').innerText(); await p.waitForTimeout(4500); says['늦게라도 온 뒤'] = await p.locator('.stage').innerText(); await p.context().close(); })(),
   (async () => { const p = await page(390, 844); await p.route(DATA, (r) => r.abort()); await p.goto(line); await p.waitForTimeout(1500); says['끊김'] = await p.locator('.stage').innerText(); await p.context().close(); })(),
-  (async () => { const p = await page(390, 844); await p.addInitScript(() => { const now = Date.now; Date.now = () => now() + 40 * 864e5; }); await p.goto(U); await p.waitForTimeout(500); says['새 답이 40일째 안 왔을 때'] = await p.locator('footer').innerText(); await p.context().close(); })(),
+  (async () => { const p = await page(390, 844); await p.addInitScript(() => { const now = Date.now; Date.now = () => now() + 40 * 864e5; }); await p.goto(U); await p.waitForTimeout(500); says['새 답이 40일째 안 왔을 때'] = await p.locator('.stage').innerText(); await p.context().close(); })(),
   (async () => { const p = await page(390, 844); await p.goto(U); await p.locator('[data-pick]').first().click(); await p.waitForTimeout(500); await p.locator('.find').fill('없는영화이름'); await p.waitForTimeout(200); says['없는 이름'] = await p.locator('#pick .list').innerText(); await p.context().close(); })(),
 ]);
 await b.close();
 const want = { '느린 응답(5초 늦춤)': /오래 걸려요/, '늦게라도 온 뒤': /도 이렇게 말했어요/, 끊김: /불러오지 못했어요[\s\S]*다시 해 보기/, '새 답이 40일째 안 왔을 때': /새 답을 받지 못하고 있어요/, '없는 이름': /아직 목록에 없는 이름이에요/,
-  '화면 코드가 늦음': /화면을 불러오는 데 오래 걸려요/, '화면 코드가 끊김': /화면을 다 불러오지 못했어요[\s\S]*다시 열기/, '첫 화면 코드가 끊김': /화면을 다 불러오지 못했어요[\s\S]*다시 열기/, '쓴 줄을 지울 때 느림': /오래 걸려요/, '쓴 줄을 지울 때 끊김': /불러오지 못했어요/, '낱말을 눌렀을 때 느림': /오래 걸려요/, 한마디: /없는 말이에요/, '하나도 안 지워진 줄': /어느 장면이 기억나\?/, '잘린 링크': /링크가 중간에 잘렸어요/, '이름 없는 말': /무엇을 두고 한 말이에요\?/, '칸을 비우고 누름': /기생충, 친구가 쓴/ };
+  '화면 코드가 늦음': /화면을 불러오는 데 오래 걸려요/, '화면 코드가 끊김': /화면을 다 불러오지 못했어요[\s\S]*다시 열기/, '첫 화면 코드가 끊김': /화면을 다 불러오지 못했어요[\s\S]*다시 열기/, '쓴 줄을 지울 때 느림': /오래 걸려요/, '쓴 줄을 지울 때 끊김': /불러오지 못했어요[\s\S]*다시 해 보기/, '금지어를 그대로 씀': /“바둑”이 들어 있어요/, '낱말을 눌렀을 때 느림': /오래 걸려요/, 한마디: /없는 말이에요/, '하나도 안 지워진 줄': /어느 장면이 기억나\?/, '잘린 링크': /링크가 중간에 잘렸어요/, '이름 없는 말': /무엇을 두고 한 말이에요\?/, '칸을 비우고 누름': /기생충, 친구가 쓴/ };
 for (const k in want) if (!want[k].test(says[k]?.replace(/[\u2060\u200b]/g, '').replace(/\s/g, ' '))) bad.push(`${k}: 안내가 안 나옴 → ${says[k]?.replace(/\n+/g, ' / ').slice(0, 200)}`);
 
 const every = Object.entries(rows).flatMap(([n, r]) => Object.entries(r).map(([w, m]) => ({ n, w, ...m }))), min = (k) => every.filter((m) => m[k] != null).sort((x, y) => x[k] - y[k])[0];
@@ -104,6 +105,7 @@ ${Object.entries(rows).map(([n, x]) => { const v = Object.values(x), lo = (k) =>
 | 지울 말 파일을 5초 늦춤 | 지울 말을 받는 데 오래 걸려요. 조금만 기다려 주세요. (온 뒤에는 그대로 결과로 이어짐) |
 | 지울 말 파일을 끊음 | 지울 말을 불러오지 못했어요. 인터넷을 확인하고 다시 눌러 주세요. + "다시 해 보기" |
 | 한 줄을 써서 지울 때 늦추고 끊음 | 위와 같은 두 가지. 쓴 글은 그대로 남음 |
+| 오늘의 금지어를 넣어서 씀 | “바둑”이 들어 있어요. 오늘의 금지어예요. 빼고 다시 써 보세요. |
 | 낱말을 눌러 근거를 볼 때 늦춤 | 지울 말을 받는 데 오래 걸려요. |
 | 하나도 안 지워지는 줄을 보냄 | 안 본 AI의 답에 없는 말이에요. + "글쎄…"를 누르면 "어느 장면이 기억나?" |
 | 링크를 중간에서 자름 | 링크가 중간에 잘렸어요. |

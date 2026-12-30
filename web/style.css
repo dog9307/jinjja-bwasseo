@@ -1,33 +1,32 @@
-/* 흰 바탕, 검은 글, 지워진 말. 이 셋만 쓴다. 줄 그음 = 안 본 AI가 한 말, 흐리기만 = 이름 · 유명한 말 · 감상 말 */
-:root { --ink: #111; --paper: #fff; --dim: #5f5f5f; --line: #e2e2e2; --gone: #767676; --focus: #2f6bff }
+/* 조각마다의 모양. 색, 글자 크기, 누르는 크기, 화면 너비마다 다른 배치는 phone.css가 정한다 */
 * { box-sizing: border-box }
 html { -webkit-text-size-adjust: 100% }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.6 "Wanted Sans Variable", "Wanted Sans", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 var(--text)/1.6 "Wanted Sans Variable", "Wanted Sans", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break: keep-all; overflow-wrap: anywhere }
 a { color: inherit; text-underline-offset: 3px }
 button, input, textarea { font: inherit; color: inherit }
 button { cursor: pointer }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px }
-.wrap { max-width: 760px; margin: 0 auto; padding: 0 22px }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 var(--side) }
 
 .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; font-size: 16px }
 .top a { text-decoration: none; font-weight: 800; letter-spacing: -.02em; padding: 8px 0 }
-.top button, .x { background: none; border: 0; padding: 8px 0; min-height: 44px; text-decoration: underline; text-underline-offset: 4px }
+.top button, .x { background: none; border: 0; padding: 8px 0; min-height: var(--tap); text-decoration: underline; text-underline-offset: 4px }
 
 /* 첫 자리: 묻는 말 → 한 줄 → 단추가 붙어 있다 */
 .stage { padding: 20px 0 52px }
-h1 { font-size: clamp(27px, 7.4vw, 40px); line-height: 1.25; font-weight: 800; letter-spacing: -.04em; margin: 0; text-wrap: balance }
+h1 { font-size: var(--title); line-height: 1.25; font-weight: 800; letter-spacing: -.04em; margin: 0; text-wrap: balance }
 .tell { margin: 12px 0 0; color: var(--dim) }
 .tell b { display: block; color: var(--ink); font-size: 20px; line-height: 1.4; letter-spacing: -.02em }
 .tell b { text-wrap: balance }
-.inline { background: none; border: 0; padding: 10px 0; margin: -10px 0; min-height: 44px; text-decoration: underline; text-underline-offset: 4px }
+.inline { background: none; border: 0; padding: 10px 0; margin: -10px 0; min-height: var(--tap); text-decoration: underline; text-underline-offset: 4px }
 .tell button { background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 4px }
 .who { margin: 26px 0 0; color: var(--dim) }
-.say { text-wrap: balance; font-size: clamp(38px, 11.4vw, 74px); line-height: 1.22; font-weight: 800; letter-spacing: -.05em; margin: 26px 0 0 }
+.say { text-wrap: balance; font-size: var(--say); line-height: 1.22; font-weight: 800; letter-spacing: -.05em; margin: 26px 0 0 }
 .who + .say { margin-top: 4px }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) }
 .mine { display: flex; flex-direction: column }
 .mine:has(> .say) > .tell { order: 1; margin-top: 20px }
-.mine > .say + .tell b, .mine:has(> .say) > .tell b { font-size: clamp(22px, 6vw, 32px); line-height: 1.3; font-weight: 800; letter-spacing: -.04em; margin-bottom: 4px }
+.mine > .say + .tell b, .mine:has(> .say) > .tell b { font-size: var(--verdict); line-height: 1.3; font-weight: 800; letter-spacing: -.04em; margin-bottom: 4px }
 .foil { margin: 34px 0 0; padding-top: 22px; border-top: 1px solid var(--line) }
 .foil .who { margin: 0 }
 .foil .line { color: var(--gone) }
@@ -49,25 +48,28 @@ h1 { font-size: clamp(27px, 7.4vw, 40px); line-height: 1.25; font-weight: 800; l
 .whys { list-style: none; margin: 18px 0 0; padding: 0 }
 .whys li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-size: 15px; color: var(--dim) }
 .whys span { flex: none }
-.whys button { background: none; border: 0; padding: 6px 0; min-height: 44px; text-align: left; font-size: 19px; font-weight: 700; letter-spacing: -.03em }
+.whys button { background: none; border: 0; padding: 6px 0; min-height: var(--tap); text-align: left; font-size: 19px; font-weight: 700; letter-spacing: -.03em }
 .whys button:hover { color: var(--ink) }
 .from { margin: 4px 0 0; font-size: 15px; color: var(--dim) }
-.from small { font-size: inherit; margin-left: 8px }
+.from small { display: inline-block; font-size: inherit } .from :has(+ small) { margin-right: 8px }
 .asked main > section { display: none }
-/* 인정한 순간에만 화면이 뒤집힌다 */
-.done { --ink: #fff; --paper: #111; --dim: #b8b8b8; --line: #3a3a3a; --gone: #a0a0a0; background: #111 }
 .done .foil, .done section { display: none }
-.say.mid { font-size: clamp(32px, 9.2vw, 58px) }
-.say.long { font-size: clamp(25px, 6.8vw, 40px); line-height: 1.32; letter-spacing: -.035em }
+.say.mid { font-size: var(--say-mid) }
+.say.long { font-size: var(--say-long); line-height: 1.32; letter-spacing: -.035em }
 .gone, .soft { transition: opacity .4s ease; color: var(--gone) }
 .gone { text-decoration: line-through; text-decoration-thickness: .06em; text-decoration-color: var(--ink) }
-.say .gone, .say .soft { animation: fade .5s ease backwards }
-.say [role=button] { cursor: pointer }
-@keyframes fade { from { color: var(--ink); text-decoration-color: transparent } }
+.say .soft { animation: fade .5s ease backwards }
+/* 펜으로 긋듯 왼쪽에서 오른쪽으로 긋는다. 다 그으면 진짜 취소선(text-decoration)으로 바뀐다 */
+.say .gone, h1 .gone { position: relative; animation: gone .45s ease backwards }
+.say .gone::after, h1 .gone::after { content: ''; position: absolute; left: 0; right: 0; top: 55%; height: .06em; background: var(--ink); transform-origin: left; opacity: 0; animation: pen .45s ease-out backwards; animation-delay: inherit }
+.say [data-word], .say [role=button] { cursor: pointer }
+@keyframes fade { from { color: var(--ink) } }
+@keyframes gone { from { color: var(--ink) } from, 99% { text-decoration-color: transparent } }
+@keyframes pen { from { transform: scaleX(0); opacity: 1 } 99% { opacity: 1 } }
 .ask { cursor: pointer; text-decoration: underline dotted; text-decoration-thickness: .055em; text-underline-offset: .16em }
 .ask.on { text-decoration-style: solid }
-.say [role=button]:hover { color: var(--ink) }
-.box { display: block; width: 100%; margin: 22px 0 0; padding: 16px 18px; border: 2px solid var(--ink); border-radius: 14px; background: none; resize: none; overflow: hidden; font-size: clamp(22px, 5.8vw, 30px); line-height: 1.4; font-weight: 700; letter-spacing: -.03em }
+.say [data-word]:hover, .say [role=button]:hover { color: var(--ink) }
+.box { display: block; width: 100%; margin: 22px 0 0; padding: 16px 18px; border: 2px solid var(--ink); border-radius: 14px; background: none; resize: none; overflow: hidden; font-size: var(--type); line-height: 1.4; font-weight: 700; letter-spacing: -.03em }
 .box::placeholder { color: #767676; font-weight: 500; opacity: 1 }
 .nick { display: block; width: 100%; max-width: 260px; margin: 10px 0 0; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--dim); border-radius: 0; background: none }
 .nick:focus-visible { outline: 0; border-bottom: 3px solid var(--focus); padding-bottom: 6px }
@@ -77,22 +79,22 @@ h1 { font-size: clamp(27px, 7.4vw, 40px); line-height: 1.25; font-weight: 800; l
 .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px }
 .acts:empty { display: none }
 .boot { margin-top: 18px } .stage:has(.boot:not([hidden])) :is(#say, #acts):empty { min-height: 0 } .boot .btn { margin-top: 12px; max-width: 420px } [hidden] { display: none !important }
-.then { margin: 6px 0 0 } .then a { display: inline-block; padding: 9px 0; min-height: 44px } .then b { font-weight: 800 }
+.then { margin: 6px 0 0 } .then a { display: inline-block; padding: 9px 0; min-height: var(--tap) } .then b { font-weight: 800 }
 .acts > .btn:only-child, .all .btn { max-width: 420px }
-.gather { background: none; border: 0; padding: 8px 0; min-height: 44px; text-decoration: underline; text-underline-offset: 4px }
+.gather { background: none; border: 0; padding: 8px 0; min-height: var(--tap); text-decoration: underline; text-underline-offset: 4px }
 #others { border: 0; padding: 34px 0 0 }
 .back .ex { display: none }
 /* 첫 화면: 다 지워진 줄과 남은 줄을 나란히 */
 .pair .who small { font-size: 14px; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; margin-left: 4px }
-.pair .say.mid { font-size: clamp(27px, 7.6vw, 44px); line-height: 1.26 }
-.pair .tell { margin-top: 10px } .pair .tell b { font-size: clamp(20px, 5.4vw, 26px); line-height: 1.32; font-weight: 800; letter-spacing: -.035em }
+.pair .say.mid { font-size: var(--ex); line-height: 1.26 }
+.pair .tell { margin-top: 10px } .pair .tell b { font-size: var(--ex-verdict); line-height: 1.32; font-weight: 800; letter-spacing: -.035em }
 .pair .line, .quotes .line { color: var(--gone); font-size: 17px; font-weight: 400; letter-spacing: 0; margin: 8px 0 0 }
 .pair .from { margin-top: 2px } .later { margin: 34px 0 0; color: var(--dim); max-width: 700px } .pair .key { margin: 10px 0 0 }
 .told main > section:not(.next) { display: none }
 .more-talk { margin-top: 18px }
-.btn { flex: 1 1 160px; border: 2px solid var(--ink); border-radius: 14px; background: var(--ink); color: var(--paper); padding: 14px 18px; min-height: 56px; font-weight: 700; text-align: center; text-decoration: none; text-wrap: balance }
+.btn { flex: 1 1 160px; border: 2px solid var(--ink); border-radius: 14px; background: var(--ink); color: var(--paper); padding: 14px 18px; min-height: var(--btn); font-weight: 700; text-align: center; text-decoration: none; text-wrap: balance }
 .btn.sub { background: none; color: var(--ink) }
-.btn.thin { flex-basis: 100%; max-width: none; min-height: 44px; padding: 8px 0; border: 0; background: none; color: var(--ink); font-weight: 500; text-decoration: underline; text-underline-offset: 4px }
+.btn.thin { flex-basis: 100%; max-width: none; min-height: var(--tap); padding: 8px 0; border: 0; background: none; color: var(--ink); font-weight: 500; text-decoration: underline; text-underline-offset: 4px }
 .btn[disabled] { opacity: .35; cursor: default }
 
 section { padding: 40px 0; border-top: 1px solid var(--line) }
@@ -110,9 +112,9 @@ section > p { margin: 0 0 18px; color: var(--dim) }
 .six b { display: block; font-size: 15px; font-weight: 700 }
 .six p { margin: 2px 0 4px; font-size: 18px; line-height: 1.55 }
 .six a, .six small { font-size: 15px; color: var(--dim) }
-.six small { margin-left: 10px }
+.six small { display: inline-block } .six a { margin-right: 8px }
 .words { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 22px; font-weight: 700; letter-spacing: -.03em; color: var(--gone) }
-.words a { display: inline-block; padding: 4px 0; min-height: 44px; box-sizing: border-box; font-weight: 700; letter-spacing: -.03em; color: inherit; text-decoration: line-through; text-decoration-thickness: .06em; text-decoration-color: var(--ink) }
+.words a { display: inline-block; padding: 4px 0; min-height: var(--tap); box-sizing: border-box; font-weight: 700; letter-spacing: -.03em; color: inherit; text-decoration: line-through; text-decoration-thickness: .06em; text-decoration-color: var(--ink) }
 .words a:hover { color: var(--ink) }
 .words li { max-width: 100% }
 .words small { display: inline-block; font-size: 14px; font-weight: 500; letter-spacing: 0; margin-left: 4px; color: var(--dim) }
@@ -128,7 +130,7 @@ mark { background: none; color: var(--ink); font-weight: 800 }
 #kept li, #others li { padding: 15px 0; border-top: 1px solid var(--line) }
 #kept b, #others b { font-size: 15px }
 #kept small, #others small, #others a { font-size: 15px; color: var(--dim) }
-#kept a, #kept button { display: inline-flex; align-items: center; min-height: 44px; background: none; border: 0; padding: 4px 0; margin-right: 16px; font-size: 15px; text-decoration: underline; text-underline-offset: 4px }
+#kept a, #kept button { display: inline-flex; align-items: center; min-height: var(--tap); background: none; border: 0; padding: 4px 0; margin-right: 16px; font-size: 15px; text-decoration: underline; text-underline-offset: 4px }
 .line { margin: 2px 0 4px; font-size: 22px; line-height: 1.4; font-weight: 700; letter-spacing: -.03em }
 .doc h1 { margin-top: 18px }
 .doc h2 { margin-top: 38px }
@@ -152,7 +154,7 @@ dialog h2 { font-size: 23px }
 .find { appearance: none; background: none; width: 100%; border: 2px solid var(--ink); border-radius: 14px; padding: 13px 14px; margin: 8px 0 6px }
 .sorts { display: flex; flex-wrap: wrap; gap: 0 16px; padding: 4px 0 }
 .sorts[hidden] { display: none }
-.sorts button { background: none; border: 0; padding: 6px 0; min-height: 44px; color: var(--dim) }
+.sorts button { background: none; border: 0; padding: 6px 0; min-height: var(--tap); color: var(--dim) }
 .sorts [aria-pressed=true] { color: var(--ink); font-weight: 800; text-decoration: underline; text-underline-offset: 5px }
 .list { list-style: none; margin: 0; padding: 0; height: min(54svh, 460px); overflow: auto }
 .list > li > a { display: flex; justify-content: space-between; gap: 12px; padding: 12px 2px; border-bottom: 1px solid var(--line); text-decoration: none }
@@ -167,24 +169,3 @@ summary small { font-size: 15px; font-weight: 400; color: var(--dim); margin-lef
 details p { margin: 0 0 12px; color: var(--dim) }
 details .words { padding-bottom: 18px }
 h2 small { font-size: 17px; font-weight: 500; letter-spacing: 0; color: var(--dim); margin-left: 4px }
-@media (min-width: 960px) {
-  .looked ol { columns: 2; column-gap: 64px } .looked li { break-inside: avoid } .quotes { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px }
-  .wrap { max-width: 1000px }
-  .two:has(> .foil:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 64px; align-items: start }
-  .two:has(> .foil:not([hidden])) .say { font-size: 46px }
-  .two .mine .say.long { font-size: 34px }
-  .done .two { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: auto !important }
-  .done .two .say { font-size: 60px !important }
-  .done .two .say.long { font-size: 42px !important }
-  .done .acts { max-width: 480px }
-  .foil { grid-column: 2; grid-row: 1 / span 3; margin-top: 26px; padding-top: 0; border: 0 }
-  .foil .line { font-size: 27px }
-  .pair { display: grid; grid-template-columns: 1fr 1fr; column-gap: 64px } .back .pair { display: block }
-  main > section .six { display: grid; grid-template-columns: 1fr 1fr; gap: 0 44px }
-  section > p, .tell { max-width: 700px }
-}
-@media (max-width: 360px) { .stage { padding-top: 6px } .say { margin-top: 14px; font-size: 34px } .pair .say.mid { font-size: 24px } .who { margin-top: 10px } .tell { font-size: 15px } .btn:not(.thin) { flex-basis: 100%; padding: 12px 8px; min-height: 52px } }
-@media (max-width: 600px) { dialog { margin: auto 0 0; border-radius: 18px 18px 0 0 } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important } }
-/* 한 줄 쓰는 칸은 app.js가 그린다. 그 전에 자리를 비워 두어 아래 글이 밀리지 않게 한다 */
-@media (scripting: enabled) { #say:empty:not(.none) { min-height: 153px } #acts:empty { min-height: 113px } }

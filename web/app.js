@@ -9,7 +9,7 @@
 //   글은 "별명\n쓴 글" 꼴로 담는다(별명은 없을 수 있다). 화면 코드에서는 이 덩어리를 row라고 부른다
 //   &v=주&g=표      그 링크를 보낼 때 어느 주 답으로 무엇이 지워졌었나
 //   /any/#t=이름&k=종류&…   목록에 없는 이름
-import { judge, withWiki, flat, talkOf, callsOf, namesIn, counted, isGone, isStay, stays, tokens, root, glue, byAI, minds, verdict, reasonOf, goneIn, knit, iga, neun, hits, around, headOf, weekOf, weeksOf, HANGUL } from './match.js';
+import { judge, withWiki, flat, talkOf, callsOf, namesIn, counted, isGone, isStay, stays, tokens, root, glue, TALLY, byAI, minds, verdict, reasonOf, goneIn, knit, iga, neun, hits, around, headOf, weekOf, weeksOf, HANGUL } from './match.js';
 import { attempt, get, SLOW, LOST, STALE, LIST_WAIT, LIST_LOST, EMPTY, NO_NAME, CUT, CUT_NAME, LOCKED, NO_PICTURE } from './notice.js';
 
 const $ = (s, root = document) => root.querySelector(s);
@@ -76,7 +76,8 @@ const buttons = (...list) => acts.replaceChildren(...list.map(([label, act, sub,
   b.onclick = () => act(b); return b;
 }));
 let telling = 0;
-const say = (big, small = '') => { telling++; tell.replaceChildren(...(big ? [el('b', { textContent: big })] : []), small); };
+const tallied = (s) => { const m = T?.brand && s.match(TALLY); return m ? [s.slice(0, m.index), el('a', { href: 'https://www.genrank.com/ko-kr/e/' + encodeURIComponent(T.brand), target: '_blank', rel: 'noopener', textContent: m[0] }), s.slice(m.index + m[0].length)] : [s]; }; // "AI의 답 109개"에서 수를 누르면 그 이름의 답을 모아 둔 GenRank.com 쪽이 열린다
+const say = (big, small = '') => { telling++; tell.replaceChildren(...(big ? [el('b', {}, ...tallied(big))] : []), small); };
 const reveal = (r, small = '', own = false) => { const id = ++telling, v = tellOf(T, r.list); r.shown.then(() => { if (id === telling) say(glue(own && v.never ? v.big.replace('난대요', '나는군요').replace('대요', '군요') : v.big), [v.small, small].filter(Boolean).join(' ')); }); }; // 다 지워지고 나서 결과를 말한다. 단추는 그 전에 나와 있다
 const put = (node) => { node.id = 'say'; $('#say').replaceWith(node); return node; };
 
@@ -125,7 +126,7 @@ const flip = (on) => document.documentElement.classList.toggle('done', on); // �
 const marked = (text, keys) => { let at = 0; const out = []; for (const [from, to] of hits(text, (k) => keys.has(k))) { out.push(knit(text.slice(at, from)), el('mark', { textContent: text.slice(from, to) })); at = to; } return [...out, knit(text.slice(at))]; };
 const quoted = ({ ai, keys }) => (keys.size ? `안 ${VERB} ${iga(T.ai[ai])} 한 말` : `안 ${VERB} ${neun(T.ai[ai])} 이렇게 말했어요`);
 const link = (l, text, props = {}) => el('a', { href: source(l[2]), target: '_blank', rel: 'noopener', textContent: text, ...props });
-const origin = (l) => [link(l, 'GenRank.com 원문' + (T.asks[l[2]] ? ` “${T.asks[l[2]]}”` : '')), ' ', el('small', { textContent: weekOf(l[3]) })]; // 문장 아래에 놓는 원문. 무엇을 물었을 때 나온 말인지 질문 글을 그대로 적는다
+const origin = (l) => ['출처: ', link(l, 'GenRank.com' + (T.asks[l[2]] ? ` “${T.asks[l[2]]}”` : '')), ' ', el('small', { textContent: weekOf(l[3]) })]; // 문장 아래에 놓는 원문. 무엇을 물었을 때 나온 말인지 질문 글을 그대로 적는다
 // 여러 AI의 문장을 똑같이 한 말에 맞춰 줄 세운다. 친구도 그 말을 했으면 맨 위에 친구 줄을 놓는다
 const seatOf = (list, w) => { let j = list.indexOf(w); while (list[j + 1]?.tail && list[j + 1].key === w.key) j++; return [w.at, list[j].at + list[j].word.length]; }; // 친구 줄에서 그 말이 놓인 자리
 function choir(t, side, row, list) {
@@ -164,7 +165,7 @@ function sorry(words = LOST) { // 근거를 못 불러왔거나(LOST) 오래 걸
 function why(w, lines = null) { // 누가 한 말인지. lines: 줄 세워 보인 문장들을 통째로
   const d = $('#why'), close = el('button', { className: 'x', type: 'button', textContent: '닫기' });
   const strong = (text, face) => { const hit = tokens(text).find((x) => x.key === w.key) || { at: text.indexOf(face), word: face }, i = hit.at; return i < 0 ? [text] : [text.slice(0, i), el('mark', { textContent: hit.word }), text.slice(i + hit.word.length)]; };
-  const quote = ([ai, text, q, week], face, about = '') => el('li', {}, el('b', { textContent: T.ai[ai] + about }), el('p', {}, ...strong(text, face)), ...origin([ai, text, q, week]));
+  const quote = ([ai, text, q, week], face, about = '') => el('li', {}, el('b', { textContent: T.ai[ai] + about }), el('p', {}, ...strong(text, face)), el('div', { className: 'from' }, ...origin([ai, text, q, week])));
   const said = T.said[w.key], name = w.kind === 'name' && T.names[w.key], heads = said ? minds(said[2]) : 0, famous = w.kind === 'famous' && T.famous.say[w.key[0] === '“' ? +w.key.slice(1) : T.famous.words[w.key]], usual = T.usual[w.key], what = { 이야기: '작품', 게임: '게임', 곳: '곳' }[T.group]; let parts;
   if (w.plain) parts = [el('h2', { textContent: `“${w.word}”, AI도 했지만 누구나 쓰는 말` }), el('p', { textContent: `AI가 ${NAME} 이야기에 쓴 말이지만, 친구나 시간처럼 누구나 쓰는 보통 낱말이라 지우지 않고 세지도 않아요.` })];
   else if (said) parts = [el('h2', { textContent: `“${w.like ? said[1] : w.full ?? w.word}”, 안 ${VERB} AI ${['', '하나가', '둘이', '셋이', '넷이', '다섯이', '여섯이'][heads]} 한 말` }), ...(w.like ? [el('p', { textContent: '친구가 쓴 말과 글자는 달라도 뜻이 같은 말로 봤어요. 이런 짝은 손으로 골라 뒀어요.' })] : []), el('ul', { className: 'six' }, ...(lines ?? said[0].map((i) => T.lines[i])).map((l) => quote(l, said[1]))), ...(!lines && heads > said[0].length ? [el('p', { className: 'note', textContent: `근거는 ${said[0].length}곳 것만 실었어요.` })] : [])];

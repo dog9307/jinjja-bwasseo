@@ -112,7 +112,7 @@ section > p { margin: 0 0 18px; color: var(--dim) }
 .six b { display: block; font-size: 15px; font-weight: 700 }
 .six p { margin: 2px 0 4px; font-size: 18px; line-height: 1.55 }
 .six a, .six small { font-size: 15px; color: var(--dim) }
-.six small { display: inline-block } .six a { margin-right: 8px }
+.six small { display: inline-block } .six a { margin-right: 8px } .six .from { margin: 0 } .six + .from { margin: 0; padding-top: 15px; border-top: 1px solid var(--line) }
 .words { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 22px; font-weight: 700; letter-spacing: -.03em; color: var(--gone) }
 .words a { display: inline-block; padding: 4px 0; min-height: var(--tap); box-sizing: border-box; font-weight: 700; letter-spacing: -.03em; color: inherit; text-decoration: line-through; text-decoration-thickness: .06em; text-decoration-color: var(--ink) }
 .words a:hover { color: var(--ink) }
